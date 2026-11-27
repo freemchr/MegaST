@@ -314,6 +314,10 @@ Falcon core Falcon_MiSTer
 `CORE/Falcon_MiSTer` is a copy of Falcon_MiSTer and AP68030 (see its `ORIGIN.md`). Changes, marked
 with `MEGA65` comments:
 
+* Fixes from later upstream commits (not `MEGA65` changes, listed in `ORIGIN.md`): the read buffer of
+  `falcon_cpubus.sv` and a DMA write in its load clock, the AP68030's interrupt during a posted write
+  and RTE frame reads, an FPU instruction waiting across FSAVE/FRESTORE (`falcon_fpu_bridge.sv`).
+  Test: `CORE/sim/falcon_m65/tests/fsave_irq.s`.
 * `rtl/falcon/falcon_psg.sv`, `falcon_pipescan.sv`: the `.mem` tables by file name only (Vivado finds
   project files by name).
 * `rtl/falcon/falcon_system.sv`: `FALCON_FPU_LOCAL`: the FPU bridge's mailbox port (d3) goes out of the
