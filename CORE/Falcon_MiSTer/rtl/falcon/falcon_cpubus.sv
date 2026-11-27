@@ -38,6 +38,9 @@
 //  32-bit port without the ST-RAM slot (memory word address {A25,A24,A23..}),
 //  everything else a bus error.  EmuTOS then sees a 32-bit address bus and
 //  finds the Fast RAM by itself (detect_32bit_address_bus, ttram_detect).
+//  The TT (tt_mode) decodes the same way, also without Fast RAM, and its
+//  TT-RAM is this Fast RAM (upstream's TT-RAM of 64-256 MB does not fit the
+//  MEGA65's memory); on top it has the VME bus (upstream c4f2317, below).
 //
 //  Timing: every decision is taken on the rising edge.  The CPU samples
 //  DSACKx/BERR/AVEC on falling edges and latches read data with them, so
@@ -97,6 +100,7 @@ module falcon_cpubus
 	input       [3:0] ram_mb,      // ST-RAM size in MB (4 or 14)
 	input       [1:0] fast_n,      // MEGA65: Fast RAM in 16 MB blocks at 01000000 (0: none, 24-bit bus)
 	input             ram_tos,     // the TOS image is a RAM TOS behind its loader (TOS 4.92)
+	input             tt_mode,     // TT030: 32-bit decode (with turbo timing), TT-RAM = the Fast RAM
 
 	// 68030 pins
 	input      [31:0] a,
@@ -117,7 +121,7 @@ module falcon_cpubus
 	// memory arbiter, CPU port
 	output            ram_req,
 	output            ram_we,
-	output     [25:2] ram_addr,    // MEGA65: [25:24] = Fast RAM block (0: the 24-bit space)
+	output     [28:2] ram_addr,    // [28:24] non-zero: Fast RAM / TT-RAM (MEGA65: blocks 1..3)
 	output      [3:0] ram_be,
 	output reg [31:0] ram_wdata,
 	input      [31:0] ram_rdata,
@@ -135,6 +139,12 @@ module falcon_cpubus
 	input             dev_ack,
 	input             dev_berr,
 	output            dev_super,   // the access is in supervisor mode
+	input             vme_card,    // TT: an ATW800/2 on the VME bus (rtl/vme/vme_atw800.sv)
+	input             vme_base,    //   a 2 MB card's ADDR jumper: 0 $FEA00000, 1 $FEC00000
+	input             vme_4mb,     //   a 4 MB card, at $FEA00000
+	input             vme_lay4,    //   which has its 4 MB layout on (register 15 = 3)
+	input             vme_et4k,    // TT: the VME card is a Nova ET4000 instead (rtl/vme/vme_et4000.sv)
+	output reg        dev_vme,     //   the device cycle is for its registers, not the I/O of $FFxxxx
 
 	// interrupt acknowledge
 	output reg        iack_req,    // one clock
@@ -168,7 +178,7 @@ module falcon_cpubus
 	output            wbuf_busy,   // a posted RAM write is not in memory yet
 	input      [63:0] ram_rdata64, // the whole DDR3 word of a read, with ram_ack
 	input             snoop_we,    // another master wrote RAM
-	input      [25:0] snoop_addr,   // MEGA65: [25:24] Fast RAM block (the blitter)
+	input      [28:0] snoop_addr,   // MEGA65: [25:24] Fast RAM block (the blitter)
 	input             buf_flush,   // the loader writes memory
 	input             iack_mfp,    // with iack_done: the vector came from the MFP
 
@@ -212,9 +222,9 @@ end
 wire [23:0] ram_top   = {ram_mb, 20'd0};
 // MEGA65: Fast RAM (see above); lo: the 24-bit space
 wire [7:0] ah      = a[31:24];
-wire lo        = (fast_n == 2'd0) || (ah == 8'h00) || (ah == 8'hFF);
+wire lo        = (fast_n == 2'd0 && !tt_mode) || (ah == 8'h00) || (ah == 8'hFF);
 wire is_fast   = (fast_n != 2'd0) && (ah[7:2] == 6'd0) && (ah[1:0] != 2'd0) && (ah[1:0] <= fast_n);
-wire [1:0] xa  = is_fast ? ah[1:0] : 2'b00;
+wire [4:0] xa  = is_fast ? {3'd0, ah[1:0]} : 5'd0;
 wire is_vec    = lo && (la[23:3] == 21'd0);
 wire is_ram    = lo && (la < ram_top);
 wire is_rom    = lo && (la[23:19] == 5'b11100);     // E00000-E7FFFF
@@ -224,10 +234,34 @@ wire is_io     = lo && (la[23:15] == 9'b111111111); // FF8000-FFFFFF
 wire is_prot   = lo && ((la[23:11] == 13'd0) || is_io);
 wire cpu_space = (fc == 3'd7);
 
+// TT: the VME bus, A24 at $FE000000 and A16 at $FEFF0000 (upstream c4f2317).  The card is an
+// ATW800/2: 2 or 4 MB of video memory at its jumpers' address, kept in memory at that address of
+// the 24-bit map (free there: a TT's ST-RAM ends at 10 MB), but for the FPGA's registers at the
+// top of it; and its bus CPLD's block at $FEFFFA80.  The rest of the bus stays a bus error,
+// which is how xVDI sizes the card.  D16, and never cached.  Or it is a Nova ET4000 (below).
+// A 4 MB card starts in a 2 MB layout, its upper half a mirror of the lower, registers
+// and all, until register 15 = 3: then the registers are at the top of the 4 MB alone.
+wire is_vme  = tt_mode && vme_card && ah == 8'hFE && !cpu_space;
+wire vme_lo  = la[23:21] == 3'b101;                            // $FEA00000
+wire vme_hi  = la[23:21] == 3'b110;                            // $FEC00000
+wire vme_mir = vme_4mb && !vme_lay4;
+// A Nova ET4000: its 1 MB memory window at $FEC00000 and its I/O ports at $FEDC0000 are
+// both the card's (its memory goes through the VGA's data path), D16 and never cached.
+wire vme_win = is_vme && !vme_et4k && (vme_4mb ? vme_lo || vme_hi : vme_base ? vme_hi : vme_lo);
+wire vme_reg = (is_vme && vme_et4k && (la[23:20] == 4'hC || la[23:16] == 8'hDC)) ||
+               (vme_win && la[20:12] == 9'h1FF && (vme_hi || !vme_4mb || vme_mir) &&
+                (la[11:9] == 3'd0  ||                          // +$1FF000 LUT
+                 la[11:5] == 7'h10 ||                          // +$1FF200 id
+                 la[11:5] == 7'h40 ||                          // +$1FF800 VTG
+                 la[11:6] == 6'h24 ||                          // +$1FF900 blitter
+                 la[11:5] == 7'h56)) ||                        // +$1FFAC0 link
+               (is_vme && !vme_et4k && la[23:7] == 17'h1FFF5); // $FEFFFA80-$FEFFFAFF
+wire vme_ram = vme_win && !vme_reg;
+
 // RAM/ROM address actually used: the reset vectors come from ROM
-function [25:2] mem_addr;
-	input [1:0] xb; input [23:0] x; input rd;
-	mem_addr = (rd && xb == 2'b00 && x[23:3] == 21'd0) ? (24'h380000 | {23'd0, x[2]}) : {xb, x[23:2]};
+function [28:2] mem_addr;
+	input [4:0] xb; input [23:0] x; input rd;
+	mem_addr = (rd && xb == 5'd0 && x[23:3] == 21'd0) ? (27'h380000 | {26'd0, x[2]}) : {xb, x[23:2]};
 endfunction
 
 // MegaST: a turbo read of RAM/ROM goes to the memory port in the clock in which the bridge
@@ -235,7 +269,7 @@ endfunction
 // combinational hit answer an uncached turbo fetch takes 8 instead of 10 clocks (issue #28).
 // The same decisions as the RAM branch of S_IDLE (turbo) below, for reads only.
 reg         ram_req_q, ram_we_q;
-reg  [25:2] ram_addr_q;
+reg  [28:2] ram_addr_q;
 reg   [3:0] ram_be_q;
 wire ram_early = !fmode && st == S_IDLE && as_act && rw && !cpu_space && !(is_prot && !is_super) &&
                  !(is_vec && ram_tos) && (is_vec || is_ram || is_fast || is_rom || is_cart);
@@ -260,13 +294,13 @@ reg  [4:0] fw;             // Hatari's wait states for this cycle
 reg  [4:0] ft0;            // processor clock position of S0, mod 20
 // posted RAM write
 reg        wb_valid, wb_inflight;
-reg [25:2] wb_addr;
+reg [28:2] wb_addr;
 reg  [3:0] wb_be;
 reg [31:0] wb_data;
 reg        rd_inflight;
 // read-ahead buffer: the last 64-bit DDR3 word read (guest order)
 reg        rb_valid;
-reg [25:3] rb_tag;
+reg [28:3] rb_tag;
 reg [63:0] rb_data;
 // device wait state memory
 reg        ym_seen, acia_seen;
@@ -426,8 +460,8 @@ function [15:0] word64;        // the 16-bit word i of a 64-bit word (guest orde
 	input [63:0] q; input [1:0] i;
 	word64 = q[63 - 16 * i -: 16];
 endfunction
-wire [25:2] maddr_rd = mem_addr(xa, la, 1'b1);
-wire        rb_hit   = rb_valid && (rb_tag == maddr_rd[25:3]);
+wire [28:2] maddr_rd = mem_addr(xa, la, 1'b1);
+wire        rb_hit   = rb_valid && (rb_tag == maddr_rd[28:3]);
 function [31:0] long64;        // the long i of a 64-bit word (guest order)
 	input [63:0] q; input i;
 	long64 = q[63 - 32 * i -: 32];
@@ -528,8 +562,8 @@ task f_start;                  // plan the cycle seen on the bus (S0 at position
 		else if (is_ram && !rw) begin
 			fw <= bank_w;
 			if (!wb_valid) begin
-				wb_valid <= 1; wb_addr <= {2'b00, la[23:2]}; wb_be <= p16_be; wb_data <= p16_wd;
-				if (rb_tag == {2'b00, la[23:3]}) rb_valid <= 0;     // a write to the buffered word
+				wb_valid <= 1; wb_addr <= {5'd0, la[23:2]}; wb_be <= p16_be; wb_data <= p16_wd;
+				if (rb_tag == {5'd0, la[23:3]}) rb_valid <= 0;     // a write to the buffered word
 				fready <= 1;
 				if (bank_w == 5'd0) f_assert(K_D16); else fst <= F_RUN;
 			end
@@ -591,7 +625,7 @@ always @(posedge clk) begin
 	if (reset) begin
 		st <= S_IDLE;
 		dsack0_n <= 1; dsack1_n <= 1; berr_n <= 1; avec_n <= 1; ciin_n <= 1;
-		ram_req_q <= 0; dev_cs <= 0;
+		ram_req_q <= 0; dev_cs <= 0; dev_vme <= 0;
 		fmode <= fmode_in;
 		fst <= F_IDLE; wb_valid <= 0; wb_inflight <= 0; rd_inflight <= 0; rb_valid <= 0;
 		ym_seen <= 0; acia_seen <= 0;
@@ -641,9 +675,19 @@ always @(posedge clk) begin
 				ram_wdata <= d_o;
 				st        <= S_RAM;
 			end
-			else if (is_ide || is_io) begin
+			else if (vme_ram) begin
+				ram_req_q   <= 1;
+				ram_we_q    <= !rw;
+				ram_addr_q  <= {5'd0, vme_mir ? 3'b101 : la[23:21], la[20:2]};
+				ram_be_q    <= be32;
+				ram_wdata <= d_o;
+				ciin_n    <= 0;
+				st        <= S_RAM;
+			end
+			else if (is_ide || is_io || vme_reg) begin
 				dev_cs   <= 1;
 				dev_stb  <= 1;
+				dev_vme  <= vme_reg;
 				dev_we   <= !rw;
 				dev_addr <= la[23:1];
 				dev_uds  <= !la[0];
@@ -755,7 +799,7 @@ always @(posedge clk) begin
 						ram_req_q     <= 0;
 						rd_inflight <= 0;
 						rb_valid    <= 1;
-						rb_tag      <= maddr_rd[25:3];
+						rb_tag      <= maddr_rd[28:3];
 						rb_data     <= ram_rdata64;
 						d_i         <= (fkind == K_D32) ? long64(ram_rdata64, maddr_rd[2]) :
 						               {2{word64(ram_rdata64, {maddr_rd[2], la[1]})}};
@@ -838,8 +882,8 @@ always @(posedge clk) begin
 
 		// a DMA write to the buffered word, or to the word being loaded into
 		// the buffer this clock (its data was read before the write; upstream 56fd12c)
-		if (buf_flush || (snoop_we && (snoop_addr[25:3] == rb_tag ||
-		                               (rd_inflight && ram_ack && snoop_addr[25:3] == maddr_rd[25:3]))))
+		if (buf_flush || (snoop_we && (snoop_addr[28:3] == rb_tag ||
+		                               (rd_inflight && ram_ack && snoop_addr[28:3] == maddr_rd[28:3]))))
 			rb_valid <= 0;
 		// a new instruction: its first YM/ACIA access waits again (an access
 		// seen on the same clock belongs to the previous instruction)

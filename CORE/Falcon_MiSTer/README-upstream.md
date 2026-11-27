@@ -3,15 +3,20 @@
 Atari Falcon030 core for MiSTer (DE10-Nano).
 
 - CPU: [AP68030](https://github.com/apolkosnik/AP68030), a pin-level MC68030
-  (caches, PMMU), submodule at `rtl/AP68030`.
+  (caches, PMMU), in `rtl/AP68030`; the ap040/ap060 variants use
+  [AP68040](https://github.com/apolkosnik/AP68040) (`rtl/AP68040`) and
+  [AP68060](https://github.com/apolkosnik/AP68060) (`rtl/AP68060`).  The
+  three cores are copied in (their `rtl/`, LICENSE and README), not
+  submodules: AP68030 at 31a229e (main), AP68040 at e238c62 and AP68060 at
+  cb171a4 (branch icsnoop: main with the instruction-cache self-snoop).  Their tests live in their own repositories.
 - Chipset: written for this core, with the
   [Hatari](https://hatari.tuxfamily.org/) emulator as the behavioural
   reference for every device (each module header names the Hatari functions it
   follows and lists its deviations).
 - Platform: the MiSTer template (`sys/`).
 
-Status: untested on hardware. In full-system simulation (Verilator, the real
-RTL, EmuTOS 1.3) the machine boots to the GEM desktop from floppy, IDE and
+Status: tested on hardware. In full-system simulation (Verilator, the real
+RTL, EmuTOS 1.4) the machine boots to the GEM desktop from floppy, IDE and
 SCSI disks, with keyboard and mouse input, matching Hatari's boot frame by
 frame.  The complete core fits (92% of the logic) and meets timing at 32 MHz.
 
@@ -28,7 +33,9 @@ frame.  The complete core fits (92% of the logic) and meets timing at 32 MHz.
 | DSP56001 | `rtl/falcon/dsp` | 16 MIPS, 32K words, host port, SSI; matches Hatari instruction by instruction and cycle by cycle |
 | DMA sound, crossbar, codec | `falcon_crossbar` | play/record, multi-track, DSP links incl. handshake mode |
 | YM2149 | `falcon_psg` | Hatari's volume table |
+| Audio input | `falcon_audio_adc` | MiSTer ADC channels 0/1 to the Falcon microphone inputs |
 | MFP 68901 | `falcon_mfp*` | timers, interrupts, USART (MiSTer UART) |
+| SCC 85C30 | `rtl/scc/*` | asynchronous modes, interrupts; channel B (the serial port) on the MiSTer UART |
 | ACIAs + IKBD | `falcon_acia`, `falcon_ikbd*` | PS/2 keyboard and mouse, joysticks, MIDI on the UART |
 | Blitter | `falcon_blitter` | matches Hatari's blitter.c |
 | NVRAM/RTC | `falcon_nvram`, `falcon_nvram_store` | MiSTer clock and automatic NVRAM persistence with Falcon Main |
@@ -62,8 +69,10 @@ interface and the program `falcon_fpu` executes the instructions on the ARM
 (Hatari's 68882 emulation; design and measurements in `docs/FPU_ARM.md`).
 Main starts it with the core and stops it before another core is loaded:
 
-1. Use a core with the bridge: `releases/Falcon-fpu_20261008.rbf` (it also has
-   the NVRAM store below).
+1. Use a core with the bridge: one built from `FalconFPU.qpf`
+   (`./scripts/build.sh FalconFPU`), or `releases/Falcon-fpu_20261008.rbf`
+   (it also has the NVRAM store below).  `Falcon.qpf` builds the core
+   without it.
 2. Copy `releases/falcon_fpu` to `/media/fat/` and make it executable.
 3. Use `releases/MiSTer_falcon_fpu.bin` as Main: the configuration-menu Main
    below plus the FPU service (`extra/falcon_fpu_main.patch`, on top of
@@ -132,22 +141,95 @@ Keyboard mappings are unchanged by the persistence update. See
 [the Atari ST comparison](docs/keymap-comparison.txt) for the special-key
 mapping differences and MiSTer interception behavior.
 
+### Audio input
+
+The MiSTer ADC input feeds the Falcon's left and right microphone channels
+(ADC channel 0 = left, channel 1 = right, as in the
+[MiSTer ADC test core](https://github.com/MiSTer-devel/ADCTest_MiSTer)). Stereo
+requires an adapter wired for both channels; a channel-0-only adapter supplies
+the left input. Falcon software selects microphone versus PSG through
+`$FF8938` and routes it to recording, the DSP, or audio output through the
+existing crossbar controls. There is no additional OSD switch.
+
+Capture uses 12-bit ADC samples at 96 kHz per channel, removes DC offset,
+and supplies signed 16-bit samples. Startup and reset reacquire the offset
+before enabling samples. The crossbar uses the latest sample at its selected
+rate; a rate-dependent recording anti-alias filter is not implemented.
+`tb/audio_in/run.sh` tests the serial ADC timing and the path into DMA, DSP
+receive and audio output. Physical audio input has not yet been tested.
+
 ## Building
 
 ```
-git clone --recurse-submodules <this repo>
-./scripts/build.sh          # Quartus 17.0.x; prints TIMING MET / FAILED
+git clone <this repo>
+./scripts/build.sh              # Falcon.qpf, the AP68030; prints TIMING MET / FAILED
+./scripts/build.sh FalconFPU    # FalconFPU.qpf, the AP68030 with the ARM FPU bridge
+./scripts/build.sh Falcon040    # Falcon040.qpf, the AP68040
+./scripts/build.sh Falcon060    # Falcon060.qpf, the AP68060
+./scripts/build.sh TT030        # TT030.qpf, the Atari TT030 (AP68030, no DSP)
 QUARTUS=/path/to/intelFPGA_lite/17.0/quartus ./scripts/build.sh   # another install
 ```
+
+There is one Quartus project per processor, each with the DSP56001 and the
+whole chipset: `Falcon.qpf`, `FalconFPU.qpf` (the AP68030 with the 68882
+through the ARM FPU bridge), `Falcon040.qpf`, `Falcon060.qpf`; and
+`TT030.qpf`, an Atari TT030 from the same source (the AP68030 with the ARM
+FPU bridge, no DSP or IDE).  The `.qsf` files source `Falcon_common.tcl` (device, pins, the MiSTer framework,
+fitter options) and `files.qip` (the chipset), each adds its processor
+(`files_030.qip`, `files_040.qip`, `files_060.qip`) and sets its own
+optimization settings and seed.  The result is `output_files/<project>.rbf`,
+the log `output_files/<project>.build.log`.  The projects share `db/` and
+`output_files/`: build one at a time in one checkout.
 
 `scripts/build.sh` runs the Quartus stages separately because Quartus 17.0's
 fitter can crash while exiting on newer Linux after a complete fit.  The
 project requires Quartus 17.0 (`/opt/intelFPGA_lite/17.0` by default,
 `QUARTUS` for another install).  The script deletes `db/` and
 `incremental_db/` when they were written by another Quartus version or
-edition (which Quartus refuses to open), and leaves `Falcon.qsf` as it was:
-Quartus rewrites the project file when it closes it, including the
-`FALCON_BRINGUP` macros `files.qip` adds.
+edition (which Quartus refuses to open), and leaves the project's `.qsf` as
+it was: Quartus rewrites the project file when it closes it, including the
+`FALCON_BRINGUP` macros `files.qip` adds.  `FALCON_BRINGUP` still removes
+devices for bring-up builds (`NO_IDE`, `NO_FDC`, `NO_DSP`, ...).
+
+The ap060 variant puts the [AP68060](https://github.com/apolkosnik/AP68060)
+(a pipelined 68060) in place of the AP68030, on its own bus bridge
+(`rtl/falcon/falcon_cpubus060.sv`, the synchronous 68060 bus with
+invalidate-only snooping of the DMA writes).  The processor runs at 50 MHz
+with its bus at the same speed (BCLK = CLK) in every OSD CPU mode (no
+Falcon timing, no `$FFF000` counters); its transfers to the Falcon's memory
+and I/O cross to the 32 MHz system clock.  It has the 060's own FPU, so it
+is built without the FPU service; with the DSP it fills 99 % of the
+device (`Falcon060.qsf` has the area settings it needs, and
+`scripts/build.sh` runs the fitter in HIGH PERFORMANCE EFFORT), without it
+86 %:
+
+```
+./scripts/build.sh Falcon060                         # everything
+FALCON_BRINGUP=NO_DSP ./scripts/build.sh Falcon060   # without the DSP
+```
+
+Its OSD has a Fast RAM option (CT60 mode, `docs/CT60_MODE.md`): 64, 128 or
+240 MB of TT-RAM at `$01000000` on a 32-bit address bus, as on a CT60,
+answered on the 060 bus at 50 MHz from its own line buffers and cache
+(`ap060_fastram`) in front of DDR3; EmuTOS finds it and reports it as
+Alt-RAM.  A size change
+takes effect after a cold reset.
+
+The ap040 variant puts the
+[AP68040](https://github.com/apolkosnik/AP68040) (a pipelined 68040)
+there instead, on `rtl/falcon/falcon_cpubus040.sv`: the
+ap060's bridge for the 68040's bus (byte lanes from SIZ and A1:A0, DMA
+writes snooped as SC = 10 long-word writes, each ended with TA once the
+processor negates MI, a tenure ended by negating BB).  Everything else is
+the ap060's: the 50 MHz processor clock, CT60 Fast RAM through
+`ap060_fastram` (from `rtl/AP68060`), the DDR3 port and the OSD.
+The 68040's FPU is its hardware subset as well (unimplemented instructions
+trap for an FPSP).
+
+```
+./scripts/build.sh Falcon040                         # everything
+FALCON_BRINGUP=NO_DSP ./scripts/build.sh Falcon040   # without the DSP
+```
 
 ## Simulation
 
@@ -156,15 +238,22 @@ Quartus rewrites the project file when it closes it, including the
 - Persistence: `MAIN=/path/to/Main_MiSTer_falcon tb/nvram_store/run.sh` links
   the production Main save/load implementation to the real `hps_io`, NVRAM
   and persistence-controller RTL, using temporary files for storage.
-- Full system: `tb/system/build.sh`, then
+- Full system: `tb/system/build.sh` (`BRINGUP="CPU060" OBJ=obj_060` for the
+  ap060 variant, `BRINGUP="CPU040" OBJ=obj_040` for the ap040; add `NO_DSP`
+  to leave the DSP out), then
   `tb/system/obj_dir/Vtb_top +rom=<emutos.hex> --ms 25000 --ide0 disk.img --frames out`
   (see the header of `tb/system/sim_main.cpp`; `rom2hex64.py` converts a ROM).
 
 ## Not yet done
 
-- Hardware testing.
 - The Falcon 16 MHz CPU setting keeps Hatari's Falcon time, but its real
   time on the board is not measured yet; 32 MHz turbo is the default
   (docs/CPU_TIMING.md).
-- SCC serial ports (registers only), Centronics printer,
-  microphone input, `.MSA`/`.STX` floppy images.
+- SCC: synchronous modes and the LAN port (channel A has no line);
+  Centronics printer, `.MSA`/`.STX` floppy images.
+- Microphone input (see Audio input) is tested only in simulation, not yet
+  with a physical source on the MiSTer's ADC.
+- TT030: the Nova ET4000 VME card (OSD "VME card", `rtl/vme/vme_et4000.sv`)
+  is tested in simulation, where EmuTOS's own driver brings up its 640x480
+  mono desktop; the Nova and NVDI drivers' 256 colour and HiColor modes only
+  in its unit bench (`tb/et4000`), not yet with the drivers themselves.

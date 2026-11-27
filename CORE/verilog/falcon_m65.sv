@@ -451,9 +451,10 @@ wire  [7:0] DDRAM_BURSTCNT, DDRAM_BE;
 wire [28:0] DDRAM_ADDR;
 wire [63:0] DDRAM_DOUT, DDRAM_DIN;
 
-falcon_system #(.CLK_HZ(CLK_HZ)) system (
-	.clk(clk_32), .reset(reset), .cold_reset(cold_reset), .por(por),
+falcon_system #(.CLK_HZ(CLK_HZ), .TT(0)) system (
+	.clk(clk_32), .clk_cpu(clk_32), .reset(reset), .cold_reset(cold_reset), .por(por),
 	.ram_mb(ram_mb_q), .fast_n(fast_n_q), .ram_tos(1'b0), .monitor(monitor), .cpu_turbo(cpu_turbo), .tstat_en(1'b0),
+	.fast_ram(2'd0), .tt_mode(1'b0), .ttram_sel(2'd0), .net_on(1'b0), .fpu_ok(), .vme_sel(3'd0),
 	.ld_wr(ld_wr), .ld_addr(ld_addr), .ld_data(ld_data), .ld_busy(ld_busy),
 	.ps2_key(ps2_key), .ps2_mouse(ps2_mouse), .joy0(joy0), .joy1(joy1), .pad0(pad0), .pad1(pad1), .ana0(ana0), .ana1(ana1), .rtc(rtc),
 	.nv_lang(tos_lang), .nv_init(nv_init), .nv_addr(nv_addr), .nv_din(nv_din), .nv_wr(nv_wr), .nv_dout(nv_dout),
