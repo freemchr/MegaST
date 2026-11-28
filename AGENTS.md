@@ -95,7 +95,8 @@ Simulate first. Every hardware round trip costs the maintainer time.
   `simrom.py` makes a faster booting EmuTOS copy for `TOS=`. Options: `--monitor`, `--turbo`, `--fastram`,
   `--rfloppy`, `--pad`, `--joy`, `--wav`, `--nvram`, `--cart`, `--start`/`--done`/`--dump`, `--reset T:US`;
   `XDEFS=+define+BUS_STATS MDIR=obj_bs` logs the clocks of turbo RAM cycles (`falcon_cpubus.sv`),
-  `XDEFS=+define+DMA_TRACE MDIR=obj_tr` every `$FF8604`/`$FF8606` access (`falcon_fdc.sv`); a switch from the ST
+  `XDEFS=+define+DMA_TRACE MDIR=obj_tr` every `$FF8604`/`$FF8606` access (`falcon_fdc.sv`),
+  `XDEFS=+define+VIDEL_TRACE` every Videl register write that changes a value, palettes excluded (`falcon_videl.sv`); a switch from the ST
   in the menu: `--reload` (TOS loaded again, fcswitch.asm), `--switch` (all resets at once), `--junk` (no TOS).
   `HD_RD_US=2000 HD_WR_US=20000` makes the hard disk as slow as the SD card path of the firmware
   (`HD_SPIKE_EVERY`/`HD_SPIKE_US`: occasional stalls); the bench is otherwise far faster than the hardware.

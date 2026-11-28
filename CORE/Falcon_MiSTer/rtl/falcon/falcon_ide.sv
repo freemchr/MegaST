@@ -80,7 +80,8 @@
 // IDENTIFY words are a 256 x 16 ROM (M10K).
 
 module falcon_ide #(
-	parameter CLK_HZ = 32000000
+	parameter CLK_HZ = 32000000,
+	parameter BLK_MAX = 16          // MEGA65: blocks per HPS request (MegaST's bridge moves one)
 ) (
 	input             clk,
 	input             reset,
@@ -411,6 +412,7 @@ function [4:0] batch;
 		n = nb;
 		if ({4'd0, n} > rem) n = rem[4:0];
 		if ({23'd0, n} > left) n = left[4:0];
+		if (n > BLK_MAX) n = BLK_MAX;   // MEGA65: BLK_MAX
 		batch = lbam ? n : 5'd1;
 	end
 endfunction

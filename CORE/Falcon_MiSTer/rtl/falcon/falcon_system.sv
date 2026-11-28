@@ -1104,7 +1104,7 @@ falcon_nvram #(.CLK_HZ(CLK_HZ)) nvram
 wire ide_led;
 wire [5:0] ide_blk_cnt;      // blocks - 1 of the IDE's pending HPS request
 assign hdd_led = ide_led | scsi_led;
-falcon_ide ide
+falcon_ide #(.BLK_MAX(1)) ide   // MEGA65: one block per request (falcon_m65.sv's bridge)
 (
 	.clk(clk), .reset(dev_reset),
 	`DEVBUS(sel_ide), .bus_addr(dev_addr[5:1]), .bus_dout(ide_dout), .bus_ack(ide_ack),

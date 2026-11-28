@@ -1232,4 +1232,23 @@ always @(posedge clk) begin
 	end
 end
 
+`ifdef VIDEL_TRACE
+// MegaST simulation only: Videl register writes (not the palettes) whose value differs from the last
+// write to the same register, with the time from a clock counter
+reg [63:0] vt_clk = 0;
+reg [15:0] vt_last [0:127];
+reg [127:0] vt_seen = 0;
+always @(posedge clk) begin
+	vt_clk <= vt_clk + 1;
+	if (reg_wr && !(ra >= 8'h40 && ra <= 8'h5E)) begin
+		if (!vt_seen[ra[7:1]] || vt_last[ra[7:1]] != bus_din) begin
+			vt_seen[ra[7:1]] <= 1'b1;
+			vt_last[ra[7:1]] <= bus_din;
+			$display("VIDEL %0d us W %02x %04x %s%s", vt_clk * 1000000 / CLK_HZ, ra, bus_din,
+				bus_uds ? "U" : "-", bus_lds ? "L" : "-");
+		end
+	end
+end
+`endif
+
 endmodule

@@ -359,6 +359,10 @@ with `MEGA65` comments:
   request. The hard disks go to SCSI ID 0/1 in `falcon_m65.sv` (menu "Hard disks on SCSI", up to 1.3-test3 "Hard disks on SCSI (ICD)"),
   which also answers the targets' window reads (no Main_MiSTer) without data, so that the built-in
   INQUIRY and READ CAPACITY answers are used.
+* `rtl/falcon/falcon_ide.sv`, `falcon_system.sv`: parameter `BLK_MAX` (default 16, MegaST 1) for the
+  same reason. Upstream `c4f2317` moves up to 16 sectors of a READ/WRITE MULTIPLE in one HPS request
+  (`sd_blk_cnt`); MegaST's bridge delivered only the first one and the IDE hung (EmuTOS reached the
+  desktop, `C:\AUTO` was never read).
 * `rtl/falcon/falcon_system.sv`, `dsp/falcon_dsp.sv`, `dsp/dsp56k_core.sv`, `dsp/dsp_periph.sv`: a
   `dbg` output for the JTAG probe (`tools/probe5.tcl`): the last 68030 program space bus address and
   device access, DSP PC, R6, R7, LC, SSISR, host ISR/HSR and a count of the DSP's SSI TX writes.
