@@ -314,10 +314,17 @@ Falcon core Falcon_MiSTer
 `CORE/Falcon_MiSTer` is a copy of Falcon_MiSTer and AP68030 (see its `ORIGIN.md`). Changes, marked
 with `MEGA65` comments:
 
-* Fixes from later upstream commits (not `MEGA65` changes, listed in `ORIGIN.md`): the read buffer of
-  `falcon_cpubus.sv` and a DMA write in its load clock, the AP68030's interrupt during a posted write
-  and RTE frame reads, an FPU instruction waiting across FSAVE/FRESTORE (`falcon_fpu_bridge.sv`).
-  Test: `CORE/sim/falcon_m65/tests/fsave_irq.s`.
+* Upstream `c4f2317` (2026-11-25, TT030 release) is merged in (three-way merge from `09c1844`, see
+  `ORIGIN.md`): parameter `TT`, the TT's SCC, SCU, VME cards, TT DMA and shifter, and the upstream fixes
+  (read buffer snoop race, AP68030 interrupt during a posted write and RTE frame reads, an FPU
+  instruction waiting across FSAVE/FRESTORE; test `CORE/sim/falcon_m65/tests/fsave_irq.s`).
+  `falcon_m65.sv` builds it with `TT(0)`, `tt_mode = 0`, `clk_cpu = clk_32`, no VME card, no network.
+  Kept from MegaST over upstream: the Fast RAM (`fast_n`) as the TT-RAM (upstream's `ttram_sel`/`fast_ram`
+  sizes are not used), `FALCON_FPU_LOCAL`, the blitter's Fast RAM blocks. Not copied:
+  `falcon_cpubus040.sv`, `falcon_cpubus060.sv` (AP68040/AP68060 builds).
+* `rtl/falcon/falcon_system.sv`: `nv_init` reaches `falcon_nvram` again. Before the merge the port
+  was commented out by mistake behind the `nv_lang` comment, so a change of monitor or language in the
+  menu did not rebuild the NVRAM default image (only the first reset did).
 * `rtl/falcon/falcon_psg.sv`, `falcon_pipescan.sv`: the `.mem` tables by file name only (Vivado finds
   project files by name).
 * `rtl/falcon/falcon_system.sv`: `FALCON_FPU_LOCAL`: the FPU bridge's mailbox port (d3) goes out of the
