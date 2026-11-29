@@ -23,6 +23,14 @@ architecture sim of tb_keyboard is
   constant K_ALEFT  : natural := 57;
   constant K_F5     : natural := 6;
   constant K_F9     : natural := 68;
+  constant K_9      : natural := 32;
+  constant K_U      : natural := 30;
+  constant K_I      : natural := 33;
+  constant K_O      : natural := 38;
+  constant K_J      : natural := 34;
+  constant K_K      : natural := 37;
+  constant K_L      : natural := 42;
+  constant K_M      : natural := 36;
   type key_list is array(natural range <>) of natural;
 
   function st(col : natural; row : natural) return natural is begin return col * 8 + row; end function;
@@ -35,6 +43,7 @@ architecture sim of tb_keyboard is
   signal done    : boolean := false;
   signal printed : std_logic := '0';
   signal uk      : std_logic := '0';
+  signal kpb     : std_logic := '0';
   -- monitor: key mon_key must never be pressed with (mon_shift = '1') or without (mon_shift = '0') Shift
   signal mon_key   : integer := -1;
   signal mon_shift : std_logic := '0';
@@ -43,7 +52,7 @@ begin
   key_n <= pressed(key_num);
 
   dut : entity work.keyboard generic map (G_CLK_SPEED => 1000) port map (
-    clk_main_i => clk, key_num_i => key_num, key_pressed_n_i => key_n, as_printed_i => printed, uk_i => uk,
+    clk_main_i => clk, key_num_i => key_num, key_pressed_n_i => key_n, as_printed_i => printed, uk_i => uk, kp_block_i => kpb,
     st_matrix_n_o => matrix);
 
   -- The IKBD scans the matrix column by column, so it can still see the old Shift state when the key appears
@@ -153,6 +162,28 @@ begin
     uk <= '0';
     printed <= '0';
     press((0 => K_PLUS));                expect((0 => st(9, 2)), "positional: + (ST -)");
+
+    -- keypad block (issue #39): 7 8 9 / U I O / J K L / M = keypad 7 8 9 / 4 5 6 / 1 2 3 / 0
+    kpb <= '1';
+    press((0 => K_7));                   expect((0 => st(13, 2)), "keypad block: 7 = keypad 7");
+    press((0 => K_8));                   expect((0 => st(13, 3)), "keypad block: 8 = keypad 8");
+    press((0 => K_9));                   expect((0 => st(14, 2)), "keypad block: 9 = keypad 9");
+    press((0 => K_U));                   expect((0 => st(13, 4)), "keypad block: U = keypad 4");
+    press((0 => K_I));                   expect((0 => st(13, 5)), "keypad block: I = keypad 5");
+    press((0 => K_O));                   expect((0 => st(14, 4)), "keypad block: O = keypad 6");
+    press((0 => K_J));                   expect((0 => st(12, 6)), "keypad block: J = keypad 1");
+    press((0 => K_K));                   expect((0 => st(13, 6)), "keypad block: K = keypad 2");
+    press((0 => K_L));                   expect((0 => st(14, 6)), "keypad block: L = keypad 3");
+    press((0 => K_M));                   expect((0 => st(12, 7)), "keypad block: M = keypad 0");
+    press((K_7, K_I));                   expect((st(13, 2), st(13, 5)), "keypad block: 7 and I together");
+    press((0 => K_A));                   expect((0 => st(4, 5)), "keypad block: A stays A");
+    press((0 => K_1));                   expect((0 => st(4, 2)), "keypad block: 1 stays 1");
+    press((K_LSHIFT, K_U));              expect((st(1, 5), st(13, 4)), "keypad block: Shift+U = Shift+keypad 4");
+    press((K_MEGA, K_7));                expect((0 => st(13, 2)), "keypad block: MEGA+7 = keypad 7");
+    press((K_MEGA, K_U));                expect((0 => st(8, 3)), "keypad block: MEGA+U = U");
+    kpb <= '0';
+    press((0 => K_U));                   expect((0 => st(8, 3)), "keypad block off: U");
+    press((0 => K_7));                   expect((0 => st(7, 2)), "keypad block off: 7");
     done <= true; wait;
   end process;
 end architecture;

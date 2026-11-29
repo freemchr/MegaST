@@ -48,11 +48,11 @@ reported it.
   Generic fixes are candidates for upstream.
 * **Menu changes ripple.** The menu line index is the OSM bit, so after inserting or removing a line in
   `OPTM_ITEMS` / `OPTM_GROUPS` (`config.vhd`), every `C_MENU_*` in `mega65.vhd` below it shifts.
-  `top_mega65-r*.vhd` also hard-code `main_osm_control_m(69)` (`C_MENU_MOUSE1351`). `OPTM_SIZE` is the
+  `top_mega65-r*.vhd` also hard-code `main_osm_control_m(70)` (`C_MENU_MOUSE1351`). `OPTM_SIZE` is the
   size of the settings file `/atarist/fccfg` (up to 1.1.5 `stcfg`). If it changes, ship a new `fccfg` (all `0xFF`) and say so
   in `VERSIONS.md` and the README. Likewise `/atarist/fcmount` (remembered images) has
-  `(C_VDNUM + C_CRTROMS_MAN_NUM + 1) * 256` bytes (`globals.vhd`; the extra entry is the manual TOS of the
-  machine that does not run, `fcswitch.asm`; currently 1792): ship a new one if that changes.
+  `(C_VDNUM + C_CRTROMS_MAN_NUM + 3) * 256` bytes (`globals.vhd`; the three extra entries hold the manual TOS
+  of the machines that do not run, ST, Falcon and TT, `fcswitch.asm`; currently 2304): ship a new one if that changes.
 * **ST memory must stay fast.** The ST bus needs RAM read data within about 175 ns. In the simulator,
   TOS 1.04 survives 10 extra 96 MHz cycles and crashes at 11. Video, DMA and the blitter cannot wait.
   That rules out HyperRAM (about 90 ns average, much more while ascal bursts) for ST RAM.
@@ -106,8 +106,8 @@ Simulate first. Every hardware round trip costs the maintainer time.
   `engine/fpe_shortcheck` (short path against Hatari's path, bit for bit, many seeds), the engine
   self-test on the host and on the RISC-V (`CORE/sim/fpu_rv`, `H3=1`: Hazard3, the core's CPU, `selftest_h3.mem`),
   FPUTEST and `tests/fscc_irq.s` in the Falcon bench (`FPU=1 H3=1`); speed with `rv/bench.c`. Details in `doc/DEVELOPMENT.md` ("Falcon FPU").
-* `CORE/sim/fcswitch/run.sh`: which TOS the firmware loads again after a switch between ST and Falcon
-  (`CORE/m2m-rom/fcswitch.asm`), QNICE emulator.
+* `CORE/sim/fcswitch/run.sh`: which TOS the firmware loads again after a switch between ST, Falcon and TT,
+  and which TOS each machine refuses (size, version in the TOS header) (`CORE/m2m-rom/fcswitch.asm`), QNICE emulator.
 * `CORE/sim/acsi_write/run.sh <emutos tos.img> [delay]`: hard disk writes (64 KB, every sector checked).
 * After a Vivado build check: timing met (WNS/WHS >= 0), no new critical warnings, no block RAM
   demoted to LUTRAM (Synth 8-5835).

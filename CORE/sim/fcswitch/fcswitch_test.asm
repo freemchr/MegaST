@@ -11,10 +11,11 @@
 ; 4. Falcon, FC_SWITCH without any manual TOS: auto-load TOS, FC_MACH = 1,
 ;    the remembered images are saved
 ; 5. A manual TOS for the Falcon is loaded and remembered ("/F"), the ST has
-;    one remembered ("/S"), a cartridge is loaded. ST: the Falcon TOS is
-;    unloaded, "/S" and the cartridge are loaded, no auto-load, the entries
-;    are swapped, FC_MACH = 0
-; 6. Falcon again: "/F" is loaded, "/S" goes back behind the CRTs/ROMs
+;    one remembered ("/S", parked in the entry of the ST), a cartridge is
+;    loaded. ST: the Falcon TOS is unloaded, "/S" and the cartridge are
+;    loaded, no auto-load, "/F" is parked in the entry of the Falcon,
+;    FC_MACH = 0
+; 6. Falcon again: "/F" is loaded, "/S" is parked again
 ; 7. The ST has no manual TOS any more: ST: the Falcon TOS is unloaded and the
 ;    ST gets its auto-load TOS
 ; 8. Without the file of the remembered images (MNT_ON = 0) nothing is
@@ -29,6 +30,12 @@
 ; 11. The manual TOS was removed with Space (MNT_CRT_EJECT: forgotten,
 ;    FC_HOLD, FC_RELOAD): FC_SWITCH unloads it and loads the auto-load TOS of
 ;    the same machine, the entry of the other machine is not swapped
+; 12. The TT030 has its own TOS: Falcon -> TT holds and closes the menu,
+;    FC_SWITCH parks the manual TOS of the Falcon ("/F") and takes the one of
+;    the TT ("/T"); TT -> Falcon back; TT -> ST takes "/S", parks "/T";
+;    FC_TOS_CHECK by machine and TOS version (FC_TOS_VER stubbed: TC_VER):
+;    TOS 4.x not on the TT, TOS 3.x not on the Falcon, EmuTOS ($02) on both,
+;    no cartridge on the TT; FC_INIT with the TT: FC_MACH = 2
 ;
 ; This machine is based on AtariST_MiSTer
 ; Powered by MiSTer2MEGA65
@@ -47,10 +54,13 @@ START_FIRMWARE  MOVE    STR_START, R8
                 MOVE    0, @R0++
                 MOVE    0, @R0
                 MOVE    MNT_PATHS, R8           ; all entries empty
-                MOVE    1792, R9
+                MOVE    2304, R9
                 XOR     R10, R10
                 SYSCALL(memset, 1)
                 MOVE    MNT_ON, R0
+                MOVE    0, @R0
+
+                MOVE    TT_BIT, R0
                 MOVE    0, @R0
 
                 ; 1.
@@ -130,7 +140,7 @@ START_FIRMWARE  MOVE    STR_START, R8
                 MOVE    1, @R0
                 MOVE    ENTRY_TOS, R0
                 MOVE    0x0046, @R0             ; "F"
-                MOVE    ENTRY_OTHER, R0
+                MOVE    ENTRY_PARK0, R0
                 MOVE    0x0053, @R0             ; "S"
                 MOVE    ENTRY_CART, R0
                 MOVE    0x0043, @R0             ; "C"
@@ -156,7 +166,7 @@ START_FIRMWARE  MOVE    STR_START, R8
                 MOVE    ENTRY_TOS, R8
                 MOVE    0x0053, R9
                 RSUB    CHECK_EQ, 1
-                MOVE    ENTRY_OTHER, R8
+                MOVE    ENTRY_PARK1, R8
                 MOVE    0x0046, R9
                 RSUB    CHECK_EQ, 1
                 MOVE    MNT_DIRTY, R8
@@ -187,13 +197,13 @@ START_FIRMWARE  MOVE    STR_START, R8
                 MOVE    ENTRY_TOS, R8
                 MOVE    0x0046, R9
                 RSUB    CHECK_EQ, 1
-                MOVE    ENTRY_OTHER, R8
+                MOVE    ENTRY_PARK0, R8
                 MOVE    0x0053, R9
                 RSUB    CHECK_EQ, 1
 
                 ; 7.
                 RSUB    CLR_CALLS, 1
-                MOVE    ENTRY_OTHER, R0
+                MOVE    ENTRY_PARK0, R0
                 MOVE    0, @R0
                 MOVE    MENU_BIT, R0
                 MOVE    0, @R0
@@ -211,7 +221,7 @@ START_FIRMWARE  MOVE    STR_START, R8
                 MOVE    CRTROM_MAN_LDF, R8
                 MOVE    0, R9
                 RSUB    CHECK_EQ, 1
-                MOVE    ENTRY_OTHER, R8
+                MOVE    ENTRY_PARK1, R8
                 MOVE    0x0046, R9
                 RSUB    CHECK_EQ, 1
 
@@ -229,7 +239,7 @@ START_FIRMWARE  MOVE    STR_START, R8
                 MOVE    N_LOAD0, R8
                 MOVE    0, R9
                 RSUB    CHECK_EQ, 1
-                MOVE    ENTRY_OTHER, R8
+                MOVE    ENTRY_PARK1, R8
                 MOVE    0x0046, R9
                 RSUB    CHECK_EQ, 1
                 MOVE    FC_MACH, R8
@@ -257,7 +267,9 @@ START_FIRMWARE  MOVE    STR_START, R8
                 RSUB    CHECK_EQ, 1
 
                 ; 10. (machine, size high, size low, context, menu line,
-                ; expected error)
+                ; expected error); EmuTOS
+                MOVE    TC_VER, R0
+                MOVE    2, @R0
                 MOVE    TC_TABLE, R0
 _T10            CMP     0xFFFF, @R0
                 RBRA    _T10_END, Z
@@ -289,7 +301,7 @@ _T10_END
                 MOVE    @R0, @R1
                 MOVE    ENTRY_TOS, R0           ; forgotten
                 MOVE    0, @R0
-                MOVE    ENTRY_OTHER, R0         ; TOS of the other machine
+                MOVE    ENTRY_PARK0, R0         ; TOS of the other machine
                 MOVE    0x0053, @R0
                 MOVE    CRTROM_MAN_LDF, R0      ; the manual TOS is loaded
                 MOVE    1, @R0
@@ -308,7 +320,7 @@ _T10_END
                 MOVE    N_SETOFF, R8
                 MOVE    1, R9
                 RSUB    CHECK_EQ, 1
-                MOVE    ENTRY_OTHER, R8
+                MOVE    ENTRY_PARK0, R8
                 MOVE    0x0053, R9
                 RSUB    CHECK_EQ, 1
                 MOVE    CRTROM_MAN_LDF, R8
@@ -319,6 +331,169 @@ _T10_END
                 RSUB    CHECK_EQ, 1
                 MOVE    FC_HOLD, R8
                 MOVE    0, R9
+                RSUB    CHECK_EQ, 1
+
+                ; 12.
+                MOVE    MNT_ON, R0
+                MOVE    1, @R0
+                MOVE    FC_MACH, R0
+                MOVE    1, @R0
+                MOVE    ENTRY_TOS, R0
+                MOVE    0x0046, @R0
+                MOVE    ENTRY_PARK0, R0
+                MOVE    0x0053, @R0
+                MOVE    ENTRY_PARK1, R0
+                MOVE    0, @R0
+                MOVE    ENTRY_PARK2, R0
+                MOVE    0x0054, @R0
+                MOVE    CRTROM_MAN_LDF, R0      ; "/F" is loaded, no cartridge
+                MOVE    1, @R0++
+                MOVE    0, @R0
+                MOVE    MENU_BIT, R0
+                MOVE    0, @R0
+                MOVE    TT_BIT, R0
+                MOVE    1, @R0
+                MOVE    OPTM_CLOSE_REQ, R0
+                MOVE    0, @R0
+                RSUB    CLR_CALLS, 1
+                RSUB    FC_CHECK, 1
+                MOVE    FC_HOLD, R8
+                MOVE    1, R9
+                RSUB    CHECK_EQ, 1
+                MOVE    OPTM_CLOSE_REQ, R8
+                MOVE    1, R9
+                RSUB    CHECK_EQ, 1
+                RSUB    FC_SWITCH, 1
+                MOVE    N_UNLOAD, R8
+                MOVE    1, R9
+                RSUB    CHECK_EQ, 1
+                MOVE    N_LOAD0, R8
+                MOVE    1, R9
+                RSUB    CHECK_EQ, 1
+                MOVE    N_AUTO, R8
+                MOVE    0, R9
+                RSUB    CHECK_EQ, 1
+                MOVE    FC_MACH, R8
+                MOVE    2, R9
+                RSUB    CHECK_EQ, 1
+                MOVE    ENTRY_TOS, R8
+                MOVE    0x0054, R9
+                RSUB    CHECK_EQ, 1
+                MOVE    ENTRY_PARK0, R8
+                MOVE    0x0053, R9
+                RSUB    CHECK_EQ, 1
+                MOVE    ENTRY_PARK1, R8
+                MOVE    0x0046, R9
+                RSUB    CHECK_EQ, 1
+                MOVE    ENTRY_PARK2, R8
+                MOVE    0, R9
+                RSUB    CHECK_EQ, 1
+                ; TT -> Falcon
+                MOVE    MENU_BIT, R0
+                MOVE    1, @R0
+                MOVE    TT_BIT, R0
+                MOVE    0, @R0
+                RSUB    CLR_CALLS, 1
+                RSUB    FC_CHECK, 1
+                MOVE    FC_HOLD, R8
+                MOVE    1, R9
+                RSUB    CHECK_EQ, 1
+                RSUB    FC_SWITCH, 1
+                MOVE    N_LOAD0, R8
+                MOVE    1, R9
+                RSUB    CHECK_EQ, 1
+                MOVE    FC_MACH, R8
+                MOVE    1, R9
+                RSUB    CHECK_EQ, 1
+                MOVE    ENTRY_TOS, R8
+                MOVE    0x0046, R9
+                RSUB    CHECK_EQ, 1
+                MOVE    ENTRY_PARK1, R8
+                MOVE    0, R9
+                RSUB    CHECK_EQ, 1
+                MOVE    ENTRY_PARK2, R8
+                MOVE    0x0054, R9
+                RSUB    CHECK_EQ, 1
+                MOVE    ENTRY_PARK0, R8
+                MOVE    0x0053, R9
+                RSUB    CHECK_EQ, 1
+                ; Falcon -> TT -> ST
+                MOVE    MENU_BIT, R0
+                MOVE    0, @R0
+                MOVE    TT_BIT, R0
+                MOVE    1, @R0
+                RSUB    FC_CHECK, 1
+                RSUB    FC_SWITCH, 1
+                MOVE    ENTRY_TOS, R8
+                MOVE    0x0054, R9
+                RSUB    CHECK_EQ, 1
+                MOVE    TT_BIT, R0
+                MOVE    0, @R0
+                RSUB    CLR_CALLS, 1
+                RSUB    FC_CHECK, 1
+                MOVE    FC_HOLD, R8
+                MOVE    1, R9
+                RSUB    CHECK_EQ, 1
+                RSUB    FC_SWITCH, 1
+                MOVE    FC_MACH, R8
+                MOVE    0, R9
+                RSUB    CHECK_EQ, 1
+                MOVE    ENTRY_TOS, R8
+                MOVE    0x0053, R9
+                RSUB    CHECK_EQ, 1
+                MOVE    ENTRY_PARK0, R8
+                MOVE    0, R9
+                RSUB    CHECK_EQ, 1
+                MOVE    ENTRY_PARK1, R8
+                MOVE    0x0046, R9
+                RSUB    CHECK_EQ, 1
+                MOVE    ENTRY_PARK2, R8
+                MOVE    0x0054, R9
+                RSUB    CHECK_EQ, 1
+                ; FC_TOS_CHECK (machine, size high, size low, menu line,
+                ; TOS version, expected error)
+                MOVE    TT_TABLE, R0
+_T12            CMP     0xFFFF, @R0
+                RBRA    _T12_END, Z
+                MOVE    MENU_BIT, R1            ; machine 0..2
+                MOVE    0, @R1
+                MOVE    TT_BIT, R1
+                MOVE    0, @R1
+                CMP     1, @R0
+                RBRA    _T12_1, !Z
+                MOVE    MENU_BIT, R1
+                MOVE    1, @R1
+_T12_1          CMP     2, @R0++
+                RBRA    _T12_2, !Z
+                MOVE    TT_BIT, R1
+                MOVE    1, @R1
+_T12_2          MOVE    TC_FDH, R1
+                ADD     FAT32$FDH_SIZE_HI, R1
+                MOVE    @R0++, @R1
+                MOVE    TC_FDH, R1
+                ADD     FAT32$FDH_SIZE_LO, R1
+                MOVE    @R0++, @R1
+                MOVE    FB_LASTCALLER, R1
+                MOVE    @R0++, @R1
+                MOVE    TC_VER, R1
+                MOVE    @R0++, @R1
+                MOVE    TC_FDH, R8
+                XOR     R9, R9
+                RSUB    FC_TOS_CHECK, 1
+                MOVE    SCRATCH, R1
+                MOVE    R8, @R1
+                MOVE    R1, R8
+                MOVE    @R0++, R9
+                RSUB    CHECK_EQ, 1
+                RBRA    _T12, 1
+_T12_END
+                MOVE    MENU_BIT, R0
+                MOVE    0, @R0
+                MOVE    TT_BIT, R0
+                MOVE    1, @R0
+                RSUB    FC_INIT, 1
+                MOVE    FC_MACH, R8
+                MOVE    2, R9
                 RSUB    CHECK_EQ, 1
 
                 MOVE    FAILS, R0
@@ -374,14 +549,25 @@ _CE_RET         SYSCALL(leave, 1)
 
 ; stubs for the parts of the shell and of mntmem.asm that fcswitch.asm uses
 MENU_FALCON     .EQU    16
+MENU_TT         .EQU    17
+FC_TOS_VER      MOVE    TC_VER, R8              ; stub: TOS version byte
+                MOVE    @R8, R8
+                RET
 CRT_ID_CART     .EQU    1
 CRTROM_MAN_MAX  .EQU    2
 MNT_ENTRY_SZ    .EQU    256
 MNT_CTX_RESTORE .EQU    1
 ENTRY_TOS       .EQU    0x8C00                  ; MNT_PATHS + 4 * 256
 ENTRY_CART      .EQU    0x8D00                  ; MNT_PATHS + 5 * 256
-ENTRY_OTHER     .EQU    0x8E00                  ; MNT_PATHS + 6 * 256
-_MNT_CFM_GET    MOVE    MENU_BIT, R8            ; the Falcon menu bit
+ENTRY_PARK0     .EQU    0x8E00                  ; MNT_PATHS + 6 * 256: ST
+ENTRY_PARK1     .EQU    0x8F00                  ; Falcon
+ENTRY_PARK2     .EQU    0x9000                  ; TT
+_MNT_CFM_GET    CMP     MENU_TT, R8             ; the TT030 menu bit
+                RBRA    _MCG_TT, Z
+                MOVE    MENU_BIT, R8            ; the Falcon menu bit
+                MOVE    @R8, R8
+                RET
+_MCG_TT         MOVE    TT_BIT, R8
                 MOVE    @R8, R8
                 RET
 _MNT_ENTRY      CMP     0, R9                   ; R8: entry (vdrives first)
@@ -446,6 +632,7 @@ M2M$FORCE_MENU  INCRB                           ; must not be called
                 DECRB
                 RET
 
+#define FC_TOS_VER_STUB
 #include "../../m2m-rom/fcswitch.asm"
 
 ; menu line: 0x0001 = "TOS:", 0x0101 = "Cartridge:" (FB_LASTCALLER)
@@ -471,6 +658,21 @@ TC_TABLE        .DW     0, 0x0003, 0, 0, 0x0001, 0      ; ST: 192 KB
                 .DW     1, 0x0004, 0x0001, 0, 0x0001, 0 ; Falcon: odd size passes
                 .DW     0xFFFF
 
+; test 12: machine (0 ST, 1 Falcon, 2 TT), size high, size low, menu line,
+; TOS version byte, expected error
+TT_TABLE        .DW     2, 0x0008, 0, 0x0001, 0x02, 0   ; TT: EmuTOS
+                .DW     2, 0x0008, 0, 0x0001, 0x03, 0   ; TT: TOS 3.06
+                .DW     2, 0x0008, 0, 0x0001, 0x04, 4   ; TT: TOS 4.04 no
+                .DW     2, 0x0008, 0, 0x0001, 0xFFFF, 0 ; TT: not readable
+                .DW     2, 0x0004, 0, 0x0001, 0x02, 2   ; TT: 256 KB no
+                .DW     2, 0x0002, 0, 0x0101, 0x02, 3   ; TT: 128 KB cart no
+                .DW     1, 0x0008, 0, 0x0001, 0x02, 0   ; Falcon: EmuTOS
+                .DW     1, 0x0008, 0, 0x0001, 0x04, 0   ; Falcon: TOS 4.04
+                .DW     1, 0x0008, 0, 0x0001, 0x03, 5   ; Falcon: TOS 3.06 no
+                .DW     0, 0x0008, 0, 0x0001, 0x03, 1   ; ST: TOS 3.06 no
+                .DW     0, 0x0008, 0, 0x0001, 0x04, 1   ; ST: TOS 4.04 no
+                .DW     0xFFFF
+
 STR_START       .ASCII_W "fcswitch test\n"
 STR_OK          .ASCII_W "OK\n"
 STR_FAIL        .ASCII_W "FAIL: failed checks: "
@@ -480,6 +682,8 @@ STR_AT          .ASCII_W " at "
 
                 .ORG    0x8000
 MENU_BIT        .BLOCK  1
+TT_BIT          .BLOCK  1
+TC_VER          .BLOCK  1
 FB_LASTCALLER   .BLOCK  1
 N_AUTO          .BLOCK  1
 N_LOAD0         .BLOCK  1
@@ -504,7 +708,7 @@ OPTM_CLOSE_REQ  .BLOCK  1
 TC_FDH          .BLOCK  16
 N_SETOFF        .BLOCK  1
                 .ORG    0x8800
-MNT_PATHS       .BLOCK  1792
+MNT_PATHS       .BLOCK  2304
 
                 .ORG    0xFEE0
 #include "../../../M2M/rom/main_vars.asm"

@@ -130,7 +130,7 @@ constant SCR_LOGO : string :=
 constant SCR_WELCOME : string :=
    SCR_LOGO &
    "\n" &
-   COL_TTLE & "           Version 1.6-test8\n" & COL_STD &
+   COL_TTLE & "           Version 1.7-test1\n" & COL_STD &
    "\n" &
    " MEGA65 port by Chris Freeman\n" &
    " Bugs: github.com/freemchr/MegaST\n" &
@@ -149,7 +149,7 @@ constant SCR_WELCOME : string :=
    ;
 
 constant HELP_1 : string :=
-   "\n MegaST for MEGA65 1.6-test8\n\n" &
+   "\n MegaST for MEGA65 1.7-test1\n\n" &
    " MEGA65 port by Chris Freeman\n" &
    " github.com/freemchr/MegaST/issues\n" &
    " MiSTer port of the MiSTery core\n" &
@@ -194,7 +194,8 @@ constant HELP_3 : string :=
    " MEGA + Return       Keypad Enter\n" &
    " MEGA + Shift + 8 9  Keypad ( )\n\n" &
    " Menu Keyboard ""as printed"": digits\n" &
-   " and symbols as on the MEGA65 keys.\n\n" &
+   " and symbols as on the MEGA65 keys.\n" &
+   " Or keypad block 789 UIO JKL M.\n\n" &
    " TOS: the menu loads another TOS\n" &
    " image until the next power cycle.\n\n" &
    " Clock: the ST uses the MEGA65 real\n" &
@@ -244,6 +245,8 @@ constant DIR_START         : string := "/atarist";
 -- MegaST: from 1.1.6 on (Falcon030 in the menu) the menu has 119 lines instead of 104, so the settings and
 -- remembered images are in their own files (fccfg, fcmount): the stcfg and stmount of the ST-only versions
 -- (up to 1.1.5) stay untouched, so going back to an older version keeps its settings.
+-- The TT030 (1.7) adds a line to the Machine submenu and the keypad block (issue #39) one to Controllers & ports:
+-- 121 lines, a new fccfg (121 bytes) is needed.
 constant CFG_FILE          : string := "/atarist/fccfg";
 
 -- MegaST: remember the mounted disk images and the manually loaded ROMs (TOS, cartridge) and load them
@@ -389,7 +392,7 @@ constant OPTM_S_SAVING     : string := "<Saving>";          -- the internal writ
 --             Do use a lower case \n. If you forget one of them or if you use upper case, you will run into undefined behavior.
 --          2. Start each line that contains an actual menu item (multi- or single-select) with a Space character,
 --             otherwise you will experience visual glitches.
-constant OPTM_SIZE         : natural := 119;  -- amount of items including empty lines:
+constant OPTM_SIZE         : natural := 121;  -- amount of items including empty lines:
                                              -- needs to be equal to the number of lines in OPTM_ITEMS and amount of items in OPTM_GROUPS
                                              -- IMPORTANT: If SAVE_SETTINGS is true and OPTM_SIZE changes: Make sure to re-generate and
                                              -- and re-distribute the config file. You can make a new one using M2M/tools/make_config.sh
@@ -417,108 +420,110 @@ constant OPTM_ITEMS        : string :=
    " Mega STe (16 MHz)\n"          &   -- 14
    " STEroids (turbo)\n"           &   -- 15
    " Falcon030\n"                  &   -- 16
-   " Back to main menu\n"          &   -- 17
-   " ST/STe settings\n"            &   -- 18
+   " TT030\n"                      &   -- 17
+   " Back to main menu\n"          &   -- 18
    " ST/STe settings\n"            &   -- 19
-   "\n"                            &   -- 20
-   " Memory:\n"                    &   -- 21
-   " 512 KB\n"                     &   -- 22
-   " 1 MB\n"                       &   -- 23
-   " 2 MB\n"                       &   -- 24
-   " 4 MB\n"                       &   -- 25
-   " 8 MB\n"                       &   -- 26
-   " 14 MB\n"                      &   -- 27
-   "\n"                            &   -- 28
-   " Blitter (Atari ST)\n"         &   -- 29
-   " Mono monitor (SM124)\n"       &   -- 30
-   " Mono: 60 Hz, not 71 Hz\n"     &   -- 31
-   " Full borders (overscan)\n"    &   -- 32
-   " Viking 1280x1024 card\n"      &   -- 33
-   " Stereo YM sound\n"            &   -- 34
-   "\n"                            &   -- 35
-   " Back to main menu\n"          &   -- 36
-   " Falcon030 settings\n"         &   -- 37
-   " Falcon030 settings\n"         &   -- 38
-   "\n"                            &   -- 39
-   " Monitor:\n"                   &   -- 40
-   " VGA (31 kHz)\n"               &   -- 41
-   " RGB (15 kHz)\n"               &   -- 42
-   " TV (15 kHz)\n"                &   -- 43
-   " Mono (SM124)\n"               &   -- 44
-   "\n"                            &   -- 45
-   " CPU at 32 MHz (turbo)\n"      &   -- 46
-   " ST-RAM 4 MB (not 14 MB)\n"    &   -- 47
-   " Fast RAM 48 MB (TT-RAM)\n"    &   -- 48
-   " Hard disks on SCSI\n"         &   -- 49
-   " Back to main menu\n"          &   -- 50
-   " Drives & images\n"            &   -- 51
+   " ST/STe settings\n"            &   -- 20
+   "\n"                            &   -- 21
+   " Memory:\n"                    &   -- 22
+   " 512 KB\n"                     &   -- 23
+   " 1 MB\n"                       &   -- 24
+   " 2 MB\n"                       &   -- 25
+   " 4 MB\n"                       &   -- 26
+   " 8 MB\n"                       &   -- 27
+   " 14 MB\n"                      &   -- 28
+   "\n"                            &   -- 29
+   " Blitter (Atari ST)\n"         &   -- 30
+   " Mono monitor (SM124)\n"       &   -- 31
+   " Mono: 60 Hz, not 71 Hz\n"     &   -- 32
+   " Full borders (overscan)\n"    &   -- 33
+   " Viking 1280x1024 card\n"      &   -- 34
+   " Stereo YM sound\n"            &   -- 35
+   "\n"                            &   -- 36
+   " Back to main menu\n"          &   -- 37
+   " Falcon/TT settings\n"         &   -- 38
+   " Falcon/TT settings\n"         &   -- 39
+   "\n"                            &   -- 40
+   " Monitor:\n"                   &   -- 41
+   " VGA (31 kHz)\n"               &   -- 42
+   " RGB (15 kHz)\n"               &   -- 43
+   " TV (15 kHz)\n"                &   -- 44
+   " Mono (SM124)\n"               &   -- 45
+   "\n"                            &   -- 46
+   " CPU at 32 MHz (turbo)\n"      &   -- 47
+   " ST-RAM 4 MB (not 14 MB)\n"    &   -- 48
+   " Fast RAM 48 MB (TT-RAM)\n"    &   -- 49
+   " Hard disks on SCSI\n"         &   -- 50
+   " Back to main menu\n"          &   -- 51
    " Drives & images\n"            &   -- 52
-   "\n"                            &   -- 53
-   " Write protect floppies\n"     &   -- 54
-   " Swap floppy A: and B:\n"      &   -- 55
-   " Real floppy drive as A:\n"    &   -- 56
-   " Floppy read assist\n"         &   -- 57
-   "\n"                            &   -- 58
-   " Remember floppies\n"          &   -- 59
-   " Remember TOS/cartridge\n"     &   -- 60
-   "\n"                            &   -- 61
-   " Back to main menu\n"          &   -- 62
-   " Controllers & ports\n"        &   -- 63
+   " Drives & images\n"            &   -- 53
+   "\n"                            &   -- 54
+   " Write protect floppies\n"     &   -- 55
+   " Swap floppy A: and B:\n"      &   -- 56
+   " Real floppy drive as A:\n"    &   -- 57
+   " Floppy read assist\n"         &   -- 58
+   "\n"                            &   -- 59
+   " Remember floppies\n"          &   -- 60
+   " Remember TOS/cartridge\n"     &   -- 61
+   "\n"                            &   -- 62
+   " Back to main menu\n"          &   -- 63
    " Controllers & ports\n"        &   -- 64
-   "\n"                            &   -- 65
-   " Mouse type:\n"                &   -- 66
-   " Atari mouse / joystick\n"     &   -- 67
-   " Amiga mouse\n"                &   -- 68
-   " C64 1351 mouse\n"             &   -- 69
-   "\n"                            &   -- 70
-   " Mouse port:\n"                &   -- 71
-   " Port 1, joystick port 2\n"    &   -- 72
-   " Port 2, joystick port 1\n"    &   -- 73
-   "\n"                            &   -- 74
-   " STe joypads\n"                &   -- 75
-   " PMOD: RS232/MIDI/printer\n"   &   -- 76
-   " Cubase dongle\n"              &   -- 77
-   "\n"                            &   -- 78
-   " Keyboard:\n"                  &   -- 79
-   " ST keys (positional)\n"       &   -- 80
-   " As printed, US TOS\n"         &   -- 81
-   " As printed, UK TOS\n"         &   -- 82
-   "\n"                            &   -- 83
-   " Back to main menu\n"          &   -- 84
-   " HDMI: %s\n"                   &   -- 85
-   " HDMI Settings\n"              &   -- 86
-   "\n"                            &   -- 87
-   " 720p 50 Hz 16:9\n"            &   -- 88
-   " 720p 60 Hz 16:9\n"            &   -- 89
-   " 576p 50 Hz 4:3\n"             &   -- 90
-   " 576p 50 Hz 5:4\n"             &   -- 91
-   " 640x480 60 Hz\n"              &   -- 92
-   " 720x480 59.94 Hz\n"           &   -- 93
-   " 800x600 60 Hz\n"              &   -- 94
-   "\n"                            &   -- 95
-   " DVI mode (no sound)\n"        &   -- 96
+   " Controllers & ports\n"        &   -- 65
+   "\n"                            &   -- 66
+   " Mouse type:\n"                &   -- 67
+   " Atari mouse / joystick\n"     &   -- 68
+   " Amiga mouse\n"                &   -- 69
+   " C64 1351 mouse\n"             &   -- 70
+   "\n"                            &   -- 71
+   " Mouse port:\n"                &   -- 72
+   " Port 1, joystick port 2\n"    &   -- 73
+   " Port 2, joystick port 1\n"    &   -- 74
+   "\n"                            &   -- 75
+   " STe joypads\n"                &   -- 76
+   " PMOD: RS232/MIDI/printer\n"   &   -- 77
+   " Cubase dongle\n"              &   -- 78
+   "\n"                            &   -- 79
+   " Keyboard:\n"                  &   -- 80
+   " ST keys (positional)\n"       &   -- 81
+   " As printed, US TOS\n"         &   -- 82
+   " As printed, UK TOS\n"         &   -- 83
+   " Keypad on 789 UIO JKL M\n"    &   -- 84
+   "\n"                            &   -- 85
+   " Back to main menu\n"          &   -- 86
+   " HDMI: %s\n"                   &   -- 87
+   " HDMI Settings\n"              &   -- 88
+   "\n"                            &   -- 89
+   " 720p 50 Hz 16:9\n"            &   -- 90
+   " 720p 60 Hz 16:9\n"            &   -- 91
+   " 576p 50 Hz 4:3\n"             &   -- 92
+   " 576p 50 Hz 5:4\n"             &   -- 93
+   " 640x480 60 Hz\n"              &   -- 94
+   " 720x480 59.94 Hz\n"           &   -- 95
+   " 800x600 60 Hz\n"              &   -- 96
    "\n"                            &   -- 97
-   " Back to main menu\n"          &   -- 98
-   " VGA: %s\n"                    &   -- 99
-   " VGA Settings\n"               &   -- 100
-   "\n"                            &   -- 101
-   " 31 kHz (standard)\n"          &   -- 102
-   " 15 kHz (RGB, SCART)\n"        &   -- 103
-   " 15 kHz with CSync\n"          &   -- 104
-   "\n"                            &   -- 105
-   " No scanlines\n"               &   -- 106
-   " Scanlines 25%\n"              &   -- 107
-   " Scanlines 50%\n"              &   -- 108
-   " Scanlines 75%\n"              &   -- 109
-   "\n"                            &   -- 110
-   " Back to main menu\n"          &   -- 111
-   " HDMI: CRT emulation\n"        &   -- 112
-   " Zoom-in (hide border)\n"      &   -- 113
-   " Audio improvements\n"         &   -- 114
-   " Reset\n"                      &   -- 115
-   " About & Help\n"               &   -- 116
-   "\n"                            &   -- 117
-   " Close Menu\n"                 ;   -- 118
+   " DVI mode (no sound)\n"        &   -- 98
+   "\n"                            &   -- 99
+   " Back to main menu\n"          &   --100
+   " VGA: %s\n"                    &   -- 101
+   " VGA Settings\n"               &   -- 102
+   "\n"                            &   -- 103
+   " 31 kHz (standard)\n"          &   -- 104
+   " 15 kHz (RGB, SCART)\n"        &   -- 105
+   " 15 kHz with CSync\n"          &   -- 106
+   "\n"                            &   -- 107
+   " No scanlines\n"               &   -- 108
+   " Scanlines 25%\n"              &   -- 109
+   " Scanlines 50%\n"              &   -- 110
+   " Scanlines 75%\n"              &   -- 111
+   "\n"                            &   -- 112
+   " Back to main menu\n"          &   -- 113
+   " HDMI: CRT emulation\n"        &   -- 114
+   " Zoom-in (hide border)\n"      &   -- 115
+   " Audio improvements\n"         &   -- 116
+   " Reset\n"                      &   -- 117
+   " About & Help\n"               &   -- 118
+   "\n"                            &   -- 119
+   " Close Menu\n"                 ;   -- 120
 
 -- define your own constants here and choose meaningful names
 -- make sure that your first group uses the value 1 (0 means "no menu item", such as text and line),
@@ -588,108 +593,110 @@ constant OPTM_GROUPS       : OPTM_GTYPE := (
                                              OPTM_G_Machine,                                           -- 14 Mega STe (16 MHz)
                                              OPTM_G_Machine,                                           -- 15 STEroids (turbo)
                                              OPTM_G_Machine,                                           -- 16 Falcon030
-                                             OPTM_G_CLOSE + OPTM_G_SUBMENU,                            -- 17 Back to main menu
-                                             OPTM_G_SUBMENU,                                           -- 18 ST/STe settings
-                                             OPTM_G_TEXT + OPTM_G_HEADLINE,                            -- 19 ST/STe settings
-                                             OPTM_G_LINE,                                              -- 20 
-                                             OPTM_G_TEXT,                                              -- 21 Memory:
-                                             OPTM_G_Memory,                                            -- 22 512 KB
-                                             OPTM_G_Memory + OPTM_G_STDSEL,                            -- 23 1 MB
-                                             OPTM_G_Memory,                                            -- 24 2 MB
-                                             OPTM_G_Memory,                                            -- 25 4 MB
-                                             OPTM_G_Memory,                                            -- 26 8 MB
-                                             OPTM_G_Memory,                                            -- 27 14 MB
-                                             OPTM_G_LINE,                                              -- 28 
-                                             OPTM_G_Blitter + OPTM_G_SINGLESEL,                        -- 29 Blitter (Atari ST)
-                                             OPTM_G_Mono + OPTM_G_SINGLESEL,                           -- 30 Mono monitor (SM124)
-                                             OPTM_G_Mono60 + OPTM_G_SINGLESEL,                         -- 31 Mono: 60 Hz, not 71 Hz
-                                             OPTM_G_Border + OPTM_G_SINGLESEL,                         -- 32 Full borders (overscan)
-                                             OPTM_G_Viking + OPTM_G_SINGLESEL,                         -- 33 Viking 1280x1024 card
-                                             OPTM_G_Stereo + OPTM_G_SINGLESEL,                         -- 34 Stereo YM sound
-                                             OPTM_G_LINE,                                              -- 35 
-                                             OPTM_G_CLOSE + OPTM_G_SUBMENU,                            -- 36 Back to main menu
-                                             OPTM_G_SUBMENU,                                           -- 37 Falcon030 settings
-                                             OPTM_G_TEXT + OPTM_G_HEADLINE,                            -- 38 Falcon030 settings
-                                             OPTM_G_LINE,                                              -- 39 
-                                             OPTM_G_TEXT,                                              -- 40 Monitor:
-                                             OPTM_G_FMonitor + OPTM_G_STDSEL,                          -- 41 VGA (31 kHz)
-                                             OPTM_G_FMonitor,                                          -- 42 RGB (15 kHz)
-                                             OPTM_G_FMonitor,                                          -- 43 TV (15 kHz)
-                                             OPTM_G_FMonitor,                                          -- 44 Mono (SM124)
-                                             OPTM_G_LINE,                                              -- 45 
-                                             OPTM_G_FTurbo + OPTM_G_SINGLESEL,                         -- 46 CPU at 32 MHz (turbo)
-                                             OPTM_G_F4MB + OPTM_G_SINGLESEL,                           -- 47 ST-RAM 4 MB (not 14 MB)
-                                             OPTM_G_FFast + OPTM_G_SINGLESEL,                          -- 48 Fast RAM 48 MB (TT-RAM)
-                                             OPTM_G_FScsi + OPTM_G_SINGLESEL,                          -- 49 Hard disks on SCSI
-                                             OPTM_G_CLOSE + OPTM_G_SUBMENU,                            -- 50 Back to main menu
-                                             OPTM_G_SUBMENU,                                           -- 51 Drives & images
-                                             OPTM_G_TEXT + OPTM_G_HEADLINE,                            -- 52 Drives & images
-                                             OPTM_G_LINE,                                              -- 53 
-                                             OPTM_G_WProt + OPTM_G_SINGLESEL,                          -- 54 Write protect floppies
-                                             OPTM_G_FdSwap + OPTM_G_SINGLESEL,                         -- 55 Swap floppy A: and B:
-                                             OPTM_G_RealFd + OPTM_G_SINGLESEL,                         -- 56 Real floppy drive as A:
-                                             OPTM_G_Dsep + OPTM_G_SINGLESEL + OPTM_G_STDSEL,           -- 57 Floppy read assist
-                                             OPTM_G_LINE,                                              -- 58 
-                                             OPTM_G_RemFloppy + OPTM_G_SINGLESEL + OPTM_G_STDSEL,      -- 59 Remember floppies
-                                             OPTM_G_RemRom + OPTM_G_SINGLESEL + OPTM_G_STDSEL,         -- 60 Remember TOS/cartridge
-                                             OPTM_G_LINE,                                              -- 61 
-                                             OPTM_G_CLOSE + OPTM_G_SUBMENU,                            -- 62 Back to main menu
-                                             OPTM_G_SUBMENU,                                           -- 63 Controllers & ports
-                                             OPTM_G_TEXT + OPTM_G_HEADLINE,                            -- 64 Controllers & ports
-                                             OPTM_G_LINE,                                              -- 65 
-                                             OPTM_G_TEXT,                                              -- 66 Mouse type:
-                                             OPTM_G_MouseType + OPTM_G_STDSEL,                         -- 67 Atari mouse / joystick
-                                             OPTM_G_MouseType,                                         -- 68 Amiga mouse
-                                             OPTM_G_MouseType,                                         -- 69 C64 1351 mouse
-                                             OPTM_G_LINE,                                              -- 70 
-                                             OPTM_G_TEXT,                                              -- 71 Mouse port:
-                                             OPTM_G_MousePort + OPTM_G_STDSEL,                         -- 72 Port 1, joystick port 2
-                                             OPTM_G_MousePort,                                         -- 73 Port 2, joystick port 1
-                                             OPTM_G_LINE,                                              -- 74 
-                                             OPTM_G_StePads + OPTM_G_SINGLESEL,                        -- 75 STe joypads
-                                             OPTM_G_PMOD + OPTM_G_SINGLESEL,                           -- 76 PMOD: RS232/MIDI/printer
-                                             OPTM_G_Cubase + OPTM_G_SINGLESEL,                         -- 77 Cubase dongle
-                                             OPTM_G_LINE,                                              -- 78 
-                                             OPTM_G_TEXT,                                              -- 79 Keyboard:
-                                             OPTM_G_KbdLayout + OPTM_G_STDSEL,                         -- 80 ST keys (positional)
-                                             OPTM_G_KbdLayout,                                         -- 81 As printed, US TOS
-                                             OPTM_G_KbdLayout,                                         -- 82 As printed, UK TOS
-                                             OPTM_G_LINE,                                              -- 83 
-                                             OPTM_G_CLOSE + OPTM_G_SUBMENU,                            -- 84 Back to main menu
-                                             OPTM_G_SUBMENU,                                           -- 85 HDMI: %s
-                                             OPTM_G_TEXT + OPTM_G_HEADLINE,                            -- 86 HDMI Settings
-                                             OPTM_G_LINE,                                              -- 87 
-                                             OPTM_G_HDMI + OPTM_G_STDSEL,                              -- 88 720p 50 Hz 16:9
-                                             OPTM_G_HDMI,                                              -- 89 720p 60 Hz 16:9
-                                             OPTM_G_HDMI,                                              -- 90 576p 50 Hz 4:3
-                                             OPTM_G_HDMI,                                              -- 91 576p 50 Hz 5:4
-                                             OPTM_G_HDMI,                                              -- 92 640x480 60 Hz
-                                             OPTM_G_HDMI,                                              -- 93 720x480 59.94 Hz
-                                             OPTM_G_HDMI,                                              -- 94 800x600 60 Hz
-                                             OPTM_G_LINE,                                              -- 95 
-                                             OPTM_G_DVI + OPTM_G_SINGLESEL,                            -- 96 DVI mode (no sound)
+                                             OPTM_G_Machine,                                           -- 17 TT030
+                                             OPTM_G_CLOSE + OPTM_G_SUBMENU,                            -- 18 Back to main menu
+                                             OPTM_G_SUBMENU,                                           -- 19 ST/STe settings
+                                             OPTM_G_TEXT + OPTM_G_HEADLINE,                            -- 20 ST/STe settings
+                                             OPTM_G_LINE,                                              -- 21 
+                                             OPTM_G_TEXT,                                              -- 22 Memory:
+                                             OPTM_G_Memory,                                            -- 23 512 KB
+                                             OPTM_G_Memory + OPTM_G_STDSEL,                            -- 24 1 MB
+                                             OPTM_G_Memory,                                            -- 25 2 MB
+                                             OPTM_G_Memory,                                            -- 26 4 MB
+                                             OPTM_G_Memory,                                            -- 27 8 MB
+                                             OPTM_G_Memory,                                            -- 28 14 MB
+                                             OPTM_G_LINE,                                              -- 29 
+                                             OPTM_G_Blitter + OPTM_G_SINGLESEL,                        -- 30 Blitter (Atari ST)
+                                             OPTM_G_Mono + OPTM_G_SINGLESEL,                           -- 31 Mono monitor (SM124)
+                                             OPTM_G_Mono60 + OPTM_G_SINGLESEL,                         -- 32 Mono: 60 Hz, not 71 Hz
+                                             OPTM_G_Border + OPTM_G_SINGLESEL,                         -- 33 Full borders (overscan)
+                                             OPTM_G_Viking + OPTM_G_SINGLESEL,                         -- 34 Viking 1280x1024 card
+                                             OPTM_G_Stereo + OPTM_G_SINGLESEL,                         -- 35 Stereo YM sound
+                                             OPTM_G_LINE,                                              -- 36 
+                                             OPTM_G_CLOSE + OPTM_G_SUBMENU,                            -- 37 Back to main menu
+                                             OPTM_G_SUBMENU,                                           -- 38 Falcon/TT settings
+                                             OPTM_G_TEXT + OPTM_G_HEADLINE,                            -- 39 Falcon/TT settings
+                                             OPTM_G_LINE,                                              -- 40 
+                                             OPTM_G_TEXT,                                              -- 41 Monitor:
+                                             OPTM_G_FMonitor + OPTM_G_STDSEL,                          -- 42 VGA (31 kHz)
+                                             OPTM_G_FMonitor,                                          -- 43 RGB (15 kHz)
+                                             OPTM_G_FMonitor,                                          -- 44 TV (15 kHz)
+                                             OPTM_G_FMonitor,                                          -- 45 Mono (SM124)
+                                             OPTM_G_LINE,                                              -- 46 
+                                             OPTM_G_FTurbo + OPTM_G_SINGLESEL,                         -- 47 CPU at 32 MHz (turbo)
+                                             OPTM_G_F4MB + OPTM_G_SINGLESEL,                           -- 48 ST-RAM 4 MB (not 14 MB)
+                                             OPTM_G_FFast + OPTM_G_SINGLESEL,                          -- 49 Fast RAM 48 MB (TT-RAM)
+                                             OPTM_G_FScsi + OPTM_G_SINGLESEL,                          -- 50 Hard disks on SCSI
+                                             OPTM_G_CLOSE + OPTM_G_SUBMENU,                            -- 51 Back to main menu
+                                             OPTM_G_SUBMENU,                                           -- 52 Drives & images
+                                             OPTM_G_TEXT + OPTM_G_HEADLINE,                            -- 53 Drives & images
+                                             OPTM_G_LINE,                                              -- 54 
+                                             OPTM_G_WProt + OPTM_G_SINGLESEL,                          -- 55 Write protect floppies
+                                             OPTM_G_FdSwap + OPTM_G_SINGLESEL,                         -- 56 Swap floppy A: and B:
+                                             OPTM_G_RealFd + OPTM_G_SINGLESEL,                         -- 57 Real floppy drive as A:
+                                             OPTM_G_Dsep + OPTM_G_SINGLESEL + OPTM_G_STDSEL,           -- 58 Floppy read assist
+                                             OPTM_G_LINE,                                              -- 59 
+                                             OPTM_G_RemFloppy + OPTM_G_SINGLESEL + OPTM_G_STDSEL,      -- 60 Remember floppies
+                                             OPTM_G_RemRom + OPTM_G_SINGLESEL + OPTM_G_STDSEL,         -- 61 Remember TOS/cartridge
+                                             OPTM_G_LINE,                                              -- 62 
+                                             OPTM_G_CLOSE + OPTM_G_SUBMENU,                            -- 63 Back to main menu
+                                             OPTM_G_SUBMENU,                                           -- 64 Controllers & ports
+                                             OPTM_G_TEXT + OPTM_G_HEADLINE,                            -- 65 Controllers & ports
+                                             OPTM_G_LINE,                                              -- 66 
+                                             OPTM_G_TEXT,                                              -- 67 Mouse type:
+                                             OPTM_G_MouseType + OPTM_G_STDSEL,                         -- 68 Atari mouse / joystick
+                                             OPTM_G_MouseType,                                         -- 69 Amiga mouse
+                                             OPTM_G_MouseType,                                         -- 70 C64 1351 mouse
+                                             OPTM_G_LINE,                                              -- 71 
+                                             OPTM_G_TEXT,                                              -- 72 Mouse port:
+                                             OPTM_G_MousePort + OPTM_G_STDSEL,                         -- 73 Port 1, joystick port 2
+                                             OPTM_G_MousePort,                                         -- 74 Port 2, joystick port 1
+                                             OPTM_G_LINE,                                              -- 75 
+                                             OPTM_G_StePads + OPTM_G_SINGLESEL,                        -- 76 STe joypads
+                                             OPTM_G_PMOD + OPTM_G_SINGLESEL,                           -- 77 PMOD: RS232/MIDI/printer
+                                             OPTM_G_Cubase + OPTM_G_SINGLESEL,                         -- 78 Cubase dongle
+                                             OPTM_G_LINE,                                              -- 79 
+                                             OPTM_G_TEXT,                                              -- 80 Keyboard:
+                                             OPTM_G_KbdLayout + OPTM_G_STDSEL,                         -- 81 ST keys (positional)
+                                             OPTM_G_KbdLayout,                                         -- 82 As printed, US TOS
+                                             OPTM_G_KbdLayout,                                         -- 83 As printed, UK TOS
+                                             OPTM_G_KbdLayout,                                         -- 84 Keypad on 789 UIO JKL M
+                                             OPTM_G_LINE,                                              -- 85 
+                                             OPTM_G_CLOSE + OPTM_G_SUBMENU,                            -- 86 Back to main menu
+                                             OPTM_G_SUBMENU,                                           -- 87 HDMI: %s
+                                             OPTM_G_TEXT + OPTM_G_HEADLINE,                            -- 88 HDMI Settings
+                                             OPTM_G_LINE,                                              -- 89 
+                                             OPTM_G_HDMI + OPTM_G_STDSEL,                              -- 90 720p 50 Hz 16:9
+                                             OPTM_G_HDMI,                                              -- 91 720p 60 Hz 16:9
+                                             OPTM_G_HDMI,                                              -- 92 576p 50 Hz 4:3
+                                             OPTM_G_HDMI,                                              -- 93 576p 50 Hz 5:4
+                                             OPTM_G_HDMI,                                              -- 94 640x480 60 Hz
+                                             OPTM_G_HDMI,                                              -- 95 720x480 59.94 Hz
+                                             OPTM_G_HDMI,                                              -- 96 800x600 60 Hz
                                              OPTM_G_LINE,                                              -- 97 
-                                             OPTM_G_CLOSE + OPTM_G_SUBMENU,                            -- 98 Back to main menu
-                                             OPTM_G_SUBMENU,                                           -- 99 VGA: %s
-                                             OPTM_G_TEXT + OPTM_G_HEADLINE,                            -- 100 VGA Settings
-                                             OPTM_G_LINE,                                              -- 101 
-                                             OPTM_G_VGA + OPTM_G_STDSEL,                               -- 102 31 kHz (standard)
-                                             OPTM_G_VGA,                                               -- 103 15 kHz (RGB, SCART)
-                                             OPTM_G_VGA,                                               -- 104 15 kHz with CSync
-                                             OPTM_G_LINE,                                              -- 105 
-                                             OPTM_G_Scanl + OPTM_G_STDSEL,                             -- 106 No scanlines
-                                             OPTM_G_Scanl,                                             -- 107 Scanlines 25%
-                                             OPTM_G_Scanl,                                             -- 108 Scanlines 50%
-                                             OPTM_G_Scanl,                                             -- 109 Scanlines 75%
-                                             OPTM_G_LINE,                                              -- 110 
-                                             OPTM_G_CLOSE + OPTM_G_SUBMENU,                            -- 111 Back to main menu
-                                             OPTM_G_CRT + OPTM_G_SINGLESEL,                            -- 112 HDMI: CRT emulation
-                                             OPTM_G_Zoom + OPTM_G_SINGLESEL,                           -- 113 Zoom-in (hide border)
-                                             OPTM_G_Audio + OPTM_G_SINGLESEL,                          -- 114 Audio improvements
-                                             OPTM_G_Reset + OPTM_G_SINGLESEL,                          -- 115 Reset
-                                             OPTM_G_About + OPTM_G_HELP,                               -- 116 About & Help
-                                             OPTM_G_LINE,                                              -- 117 
-                                             OPTM_G_CLOSE                                              -- 118 Close Menu
+                                             OPTM_G_DVI + OPTM_G_SINGLESEL,                            -- 98 DVI mode (no sound)
+                                             OPTM_G_LINE,                                              -- 99 
+                                             OPTM_G_CLOSE + OPTM_G_SUBMENU,                            --100 Back to main menu
+                                             OPTM_G_SUBMENU,                                           -- 101 VGA: %s
+                                             OPTM_G_TEXT + OPTM_G_HEADLINE,                            -- 102 VGA Settings
+                                             OPTM_G_LINE,                                              -- 103 
+                                             OPTM_G_VGA + OPTM_G_STDSEL,                               -- 104 31 kHz (standard)
+                                             OPTM_G_VGA,                                               -- 105 15 kHz (RGB, SCART)
+                                             OPTM_G_VGA,                                               -- 106 15 kHz with CSync
+                                             OPTM_G_LINE,                                              -- 107 
+                                             OPTM_G_Scanl + OPTM_G_STDSEL,                             -- 108 No scanlines
+                                             OPTM_G_Scanl,                                             -- 109 Scanlines 25%
+                                             OPTM_G_Scanl,                                             -- 110 Scanlines 50%
+                                             OPTM_G_Scanl,                                             -- 111 Scanlines 75%
+                                             OPTM_G_LINE,                                              -- 112 
+                                             OPTM_G_CLOSE + OPTM_G_SUBMENU,                            -- 113 Back to main menu
+                                             OPTM_G_CRT + OPTM_G_SINGLESEL,                            -- 114 HDMI: CRT emulation
+                                             OPTM_G_Zoom + OPTM_G_SINGLESEL,                           -- 115 Zoom-in (hide border)
+                                             OPTM_G_Audio + OPTM_G_SINGLESEL,                          -- 116 Audio improvements
+                                             OPTM_G_Reset + OPTM_G_SINGLESEL,                          -- 117 Reset
+                                             OPTM_G_About + OPTM_G_HELP,                               -- 118 About & Help
+                                             OPTM_G_LINE,                                              -- 119 
+                                             OPTM_G_CLOSE                                              -- 120 Close Menu
                                            );
 
 --------------------------------------------------------------------------------------------------------------------

@@ -59,8 +59,10 @@ entity main is
       st_cubase_i             : in  std_logic;              -- Cubase 2/3 dongle in the cartridge port
       st_kbd_print_i          : in  std_logic;              -- keyboard: symbols as printed on the MEGA65 keys
       st_kbd_uk_i             : in  std_logic;              -- ... for a UK TOS (else US)
+      st_kbd_kpb_i            : in  std_logic;              -- keyboard: 7 8 9 U I O J K L M are a keypad block (issue #39)
       falcon_i                : in  std_logic;              -- the Falcon030 runs instead of the ST (R4-R6 only)
       falcon_monitor_i        : in  std_logic_vector(1 downto 0);  -- Falcon monitor: 00 mono, 01 RGB, 10 VGA, 11 TV
+      falcon_tt_i             : in  std_logic;              -- the TT030 instead of the Falcon030 (with falcon_i)
       falcon_turbo_i          : in  std_logic;              -- Falcon CPU at 32 MHz
       falcon_4mb_i            : in  std_logic;              -- Falcon ST-RAM 4 MB instead of 14 MB
       falcon_fast_i           : in  std_logic;              -- Falcon Fast RAM (TT-RAM) 48 MB at $01000000
@@ -337,6 +339,7 @@ component falcon_m65 is
       cpu_turbo       : in    std_logic;
       tos_lang        : in    std_logic_vector(7 downto 0);
       hd_scsi         : in    std_logic;
+      tt_mode         : in    std_logic;
       dio_addr        : in    std_logic_vector(23 downto 1);
       dio_data        : in    std_logic_vector(15 downto 0);
       dio_strobe      : in    std_logic;
@@ -869,6 +872,7 @@ begin
             cpu_turbo       => falcon_turbo_i,
             tos_lang        => f_tos_lang,
             hd_scsi         => falcon_scsi_i,
+            tt_mode         => falcon_tt_i,
             dio_addr        => dio_addr_i,
             dio_data        => dio_data_i,
             dio_strobe      => f_dio_strobe,
@@ -1021,6 +1025,7 @@ begin
          key_pressed_n_i      => kb_key_pressed_n_i,
          as_printed_i         => st_kbd_print_i,
          uk_i                 => st_kbd_uk_i,
+         kp_block_i           => st_kbd_kpb_i,
 
          -- Atari ST keyboard matrix
          st_matrix_n_o        => st_matrix_n

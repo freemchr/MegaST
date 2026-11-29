@@ -501,7 +501,9 @@ HEAP            .BLOCK 1
 
 ; MegaST: 2560 words less for the checkpoint tables of the fast seek of the
 ; hard disks (VD_UB_CP in shell_vars.asm, 2052 words) and 2304 words less for
-; remembering the mounted images (MNT_PATHS etc. in shell_vars.asm, ~2150 words)
+; remembering the mounted images (MNT_PATHS etc. in shell_vars.asm, ~2150 words
+; up to 1.6; the TT030 (three parked TOS) made it ~2660 words: HEAP at 0x9494,
+; HEAP + HEAP_SIZE = 0xEC94, still ~4.6k words below 0xFEE0 for the stacks)
 HEAP_SIZE       .EQU 22272                      ; 29696 - 2560 - 2560 - 2304
 HEAP            .BLOCK 1
 

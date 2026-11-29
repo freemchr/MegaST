@@ -31,6 +31,14 @@
 --    MEGA + + - * /    Keypad + - * /       MEGA + .          Keypad .
 --    MEGA + ( )        Keypad ( )           (MEGA + Shift + 8 / 9, as printed on the MEGA65)
 --
+-- Menu Keyboard "Keypad on 789 UIO JKL M" (kp_block_i, issue #39): games that need the keypad as a block,
+-- for example Dungeon Master (turn 7 9, move 8 4 5 6), get it without the MEGA key, laid out as on a laptop:
+--
+--    7 8 9             Keypad 7 8 9         J K L             Keypad 1 2 3
+--    U I O             Keypad 4 5 6         M                 Keypad 0
+--
+-- These ten keys then type no letters or digits; MEGA + key still works as above.
+--
 -- The MEGA65 Help key opens the M2M on-screen-menu and is therefore not mapped.
 --
 -- Menu Keyboard "as printed" (as_printed_i): digits and symbols give the character printed on the MEGA65
@@ -69,6 +77,8 @@ entity keyboard is
       -- Menu: digits and symbols as printed on the MEGA65 keys (else positional)
       as_printed_i         : in std_logic := '0';
       uk_i                 : in std_logic := '0';      -- "as printed" for a UK TOS (else US)
+      -- Menu: keypad block for games (issue #39): 7 8 9 / U I O / J K L / M are keypad 7 8 9 / 4 5 6 / 1 2 3 / 0
+      kp_block_i           : in std_logic := '0';
 
       -- Atari ST keyboard matrix: low active, index = column * 8 + row
       st_matrix_n_o        : out std_logic_vector(119 downto 0)
@@ -308,6 +318,7 @@ begin
       variable want_off : boolean;                          -- a pressed symbol needs no Shift
       variable st_shift : boolean;
       variable uk       : boolean;
+      variable kpb      : boolean;                          -- keypad block (kp_block_i, not while MEGA is held)
 
       -- ST key (col, row) is pressed while the MEGA65 key is pressed.
       -- The matrix and the key state are explicit parameters: Vivado (2026.1) turns the first call of a
@@ -336,6 +347,7 @@ begin
          keypad := key_pressed_n(m65_mega) = '0';
          printed := as_printed_i = '1' and not keypad;
          uk      := uk_i = '1';
+         kpb     := kp_block_i = '1' and not keypad and not printed;
          sym      := (others => '1');
          want_on  := false;
          want_off := false;
@@ -348,14 +360,23 @@ begin
          -- MEGA + function key: the ST sees Shift + function key (F11..F20 in GFA-Basic and STOS, issue #18)
          mfkey  := keypad and fkey;
 
-         -- letters
+         -- letters (U I O J K L M: the keypad block while kp_block_i is set)
          map_key(m, key_pressed_n(m65_a), st_a);   map_key(m, key_pressed_n(m65_b), st_b);   map_key(m, key_pressed_n(m65_c), st_c);   map_key(m, key_pressed_n(m65_d), st_d);
          map_key(m, key_pressed_n(m65_e), st_e);   map_key(m, key_pressed_n(m65_f), st_f);   map_key(m, key_pressed_n(m65_g), st_g);   map_key(m, key_pressed_n(m65_h), st_h);
-         map_key(m, key_pressed_n(m65_i), st_i);   map_key(m, key_pressed_n(m65_j), st_j);   map_key(m, key_pressed_n(m65_k), st_k);   map_key(m, key_pressed_n(m65_l), st_l);
-         map_key(m, key_pressed_n(m65_m), st_m);   map_key(m, key_pressed_n(m65_n), st_n);   map_key(m, key_pressed_n(m65_o), st_o);   map_key(m, key_pressed_n(m65_p), st_p);
+         map_key(m, key_pressed_n(m65_n), st_n);   map_key(m, key_pressed_n(m65_p), st_p);
          map_key(m, key_pressed_n(m65_q), st_q);   map_key(m, key_pressed_n(m65_r), st_r);   map_key(m, key_pressed_n(m65_s), st_s);   map_key(m, key_pressed_n(m65_t), st_t);
-         map_key(m, key_pressed_n(m65_u), st_u);   map_key(m, key_pressed_n(m65_v), st_v);   map_key(m, key_pressed_n(m65_w), st_w);   map_key(m, key_pressed_n(m65_x), st_x);
+         map_key(m, key_pressed_n(m65_v), st_v);   map_key(m, key_pressed_n(m65_w), st_w);   map_key(m, key_pressed_n(m65_x), st_x);
          map_key(m, key_pressed_n(m65_y), st_y);   map_key(m, key_pressed_n(m65_z), st_z);
+         if kpb then
+            map_key(m, key_pressed_n(m65_7), st_kp_7);   map_key(m, key_pressed_n(m65_8), st_kp_8);   map_key(m, key_pressed_n(m65_9), st_kp_9);
+            map_key(m, key_pressed_n(m65_u), st_kp_4);   map_key(m, key_pressed_n(m65_i), st_kp_5);   map_key(m, key_pressed_n(m65_o), st_kp_6);
+            map_key(m, key_pressed_n(m65_j), st_kp_1);   map_key(m, key_pressed_n(m65_k), st_kp_2);   map_key(m, key_pressed_n(m65_l), st_kp_3);
+            map_key(m, key_pressed_n(m65_m), st_kp_0);
+         else
+            map_key(m, key_pressed_n(m65_u), st_u);   map_key(m, key_pressed_n(m65_i), st_i);   map_key(m, key_pressed_n(m65_o), st_o);
+            map_key(m, key_pressed_n(m65_j), st_j);   map_key(m, key_pressed_n(m65_k), st_k);   map_key(m, key_pressed_n(m65_l), st_l);
+            map_key(m, key_pressed_n(m65_m), st_m);
+         end if;
 
          -- digits, or the numeric keypad while the MEGA key is held down
          if keypad then
@@ -405,8 +426,10 @@ begin
             end if;
          else
             map_key(m, key_pressed_n(m65_1), st_1);   map_key(m, key_pressed_n(m65_2), st_2);   map_key(m, key_pressed_n(m65_3), st_3);   map_key(m, key_pressed_n(m65_4), st_4);
-            map_key(m, key_pressed_n(m65_5), st_5);   map_key(m, key_pressed_n(m65_6), st_6);   map_key(m, key_pressed_n(m65_7), st_7);   map_key(m, key_pressed_n(m65_8), st_8);
-            map_key(m, key_pressed_n(m65_9), st_9);   map_key(m, key_pressed_n(m65_0), st_0);
+            map_key(m, key_pressed_n(m65_5), st_5);   map_key(m, key_pressed_n(m65_6), st_6);   map_key(m, key_pressed_n(m65_0), st_0);
+            if not kpb then   -- else 7 8 9 are keypad keys (letters above)
+               map_key(m, key_pressed_n(m65_7), st_7);   map_key(m, key_pressed_n(m65_8), st_8);   map_key(m, key_pressed_n(m65_9), st_9);
+            end if;
          end if;
 
          -- function keys: like the symbol keys, they follow C_SETTLE after a change of the ST's Shift

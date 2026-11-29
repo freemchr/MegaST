@@ -37,6 +37,9 @@ module falcon_m65 #(
 	input             cpu_turbo,      // 1: CPU at 32 MHz; 0: Falcon 16/8 MHz
 	input       [7:0] tos_lang,       // NVRAM language and keyboard (0 US, 3 UK, see falcon_nvram.sv)
 	input             hd_scsi,        // hard disks 0/1 on SCSI ID 0/1 instead of IDE master/slave
+	input             tt_mode,        // the TT030 instead of the Falcon (taken at a reset): ST-RAM 10 MB at
+	                                  // most, monitor ECL mono (0) or VGA colour (others), 32 MHz, hard
+	                                  // disks on SCSI (a TT has no IDE), no DSP
 
 	// TOS loader (MegaST tos_loader.vhd; written while the machine is in reset)
 	input      [23:1] dio_addr,
@@ -254,6 +257,7 @@ end
 // hd_scsi takes effect with a reset; the images mounted so far are then announced again: size 0
 // to the controller they leave, their size to the one they move to (hd_*).
 reg         hd_scsi_q = 1'b0;
+wire        hd_scsi_m = hd_scsi | tt_mode;   // a TT has no IDE
 reg   [1:0] hd_mnt = 2'b00;     // drives 2/3: an image is mounted
 reg   [1:0] hd_ro;
 reg  [31:0] hd_size[2];
@@ -277,8 +281,8 @@ always @(posedge clk_32) begin
 		s_size    <= (hd_on && hd_mnt[hd_d]) ? hd_size[hd_d] : 32'd0;
 		hd_step   <= hd_step - 3'd1;
 	end
-	else if (reset && hd_scsi != hd_scsi_q) begin
-		hd_scsi_q <= hd_scsi;
+	else if (reset && hd_scsi_m != hd_scsi_q) begin
+		hd_scsi_q <= hd_scsi_m;
 		hd_step   <= 3'd4;
 	end
 	else
@@ -329,6 +333,10 @@ wire  [1:0] fpu_be;
 wire [15:0] fpu_wdata, fpu_rdata;
 `endif
 
+reg         tt_q = 1'b0;        // the machine is the TT030 (tt_mode, taken at a reset)
+// TT: the monitor is ECL mono (TT high, the mono detect line) or VGA colour; the CPU runs at 32 MHz
+wire  [1:0] monitor_m = tt_q ? (monitor == 2'd0 ? 2'b00 : 2'b10) : monitor;
+
 // NVRAM: the default image has the boot video mode of the monitor type (VGA or RGB/TV) and the
 // language and keyboard, so it is built again when they change in the menu (MiSTer: "Reset
 // NVRAM"). Not stored on the SD card.
@@ -337,20 +345,23 @@ reg   [7:0] lang_d = 8'd0;
 reg         nv_init = 1'b0;
 
 always @(posedge clk_32) begin
-	monitor_d <= monitor;
+	monitor_d <= monitor_m;
 	lang_d    <= tos_lang;
-	nv_init   <= monitor != monitor_d || tos_lang != lang_d;
+	nv_init   <= monitor_m != monitor_d || tos_lang != lang_d;
 end
 
-// the memory configuration changes only with a reset (TOS sizes the memory when it starts)
+// the memory configuration and the machine change only with a reset (TOS sizes the memory when it
+// starts); a TT has 10 MB of ST-RAM at most (upstream Falcon.sv)
 reg   [3:0] ram_mb_q = 4'd14;
 reg   [1:0] fast_n_q = 2'd0;
 
 always @(posedge clk_32)
 	if (reset) begin
-		ram_mb_q <= ram_mb;
+		ram_mb_q <= (tt_mode && ram_mb > 4'd10) ? 4'd10 : ram_mb;
 		fast_n_q <= fast_n;
+		tt_q     <= tt_mode;
 	end
+
 
 // real floppy drive
 wire        wd_sel, wd_rw, wd_irq, wd_drq, fd_side_n;
@@ -451,10 +462,10 @@ wire  [7:0] DDRAM_BURSTCNT, DDRAM_BE;
 wire [28:0] DDRAM_ADDR;
 wire [63:0] DDRAM_DOUT, DDRAM_DIN;
 
-falcon_system #(.CLK_HZ(CLK_HZ), .TT(0)) system (
+falcon_system #(.CLK_HZ(CLK_HZ), .TT(1)) system (
 	.clk(clk_32), .clk_cpu(clk_32), .reset(reset), .cold_reset(cold_reset), .por(por),
-	.ram_mb(ram_mb_q), .fast_n(fast_n_q), .ram_tos(1'b0), .monitor(monitor), .cpu_turbo(cpu_turbo), .tstat_en(1'b0),
-	.fast_ram(2'd0), .tt_mode(1'b0), .ttram_sel(2'd0), .net_on(1'b0), .fpu_ok(), .vme_sel(3'd0),
+	.ram_mb(ram_mb_q), .fast_n(fast_n_q), .ram_tos(1'b0), .monitor(monitor_m), .cpu_turbo(cpu_turbo | tt_q), .tstat_en(1'b0),
+	.fast_ram(2'd0), .tt_mode(tt_q), .ttram_sel(2'd0), .net_on(1'b0), .fpu_ok(), .vme_sel(3'd0),
 	.ld_wr(ld_wr), .ld_addr(ld_addr), .ld_data(ld_data), .ld_busy(ld_busy),
 	.ps2_key(ps2_key), .ps2_mouse(ps2_mouse), .joy0(joy0), .joy1(joy1), .pad0(pad0), .pad1(pad1), .ana0(ana0), .ana1(ana1), .rtc(rtc),
 	.nv_lang(tos_lang), .nv_init(nv_init), .nv_addr(nv_addr), .nv_din(nv_din), .nv_wr(nv_wr), .nv_dout(nv_dout),

@@ -1,3 +1,25 @@
+Version 1.7 - in progress (1.7-test1)
+=====================================
+
+* **Atari TT030 as a third machine** (issue #30, test, R6 only): "Machine" → "TT030". The Falcon's
+  68030 machine, updated to upstream Falcon_MiSTer c4f2317 (which added the TT: TT shifter and DMA,
+  SCC, SCU, VME), set up as a TT: 68030 at 32 MHz, 68882, up to 10 MB ST-RAM, the 48 MB Fast RAM
+  option, hard disks on SCSI, no DSP. "Monitor: Mono" gives TT high (1280x960), every other
+  choice the TT's VGA colour modes. EmuTOS boots to the desktop in both in the simulation; TT high on
+  HDMI is not finished yet.
+* **Each machine boots its own TOS:** the TT loads `atarist/tostt.img` (TOS 3.06, not in the zip;
+  without it `tosfalc.img`, EmuTOS runs on both). A TOS chosen with "TOS:" is remembered for each of
+  the three machines, and switching between Falcon and TT now also loads the other TOS. The core
+  reads the TOS version from its header: TOS 4.x is refused on the TT and TOS 3.x on the Falcon, with
+  a message.
+* **Keypad block for games** (issue #39): "Controllers & ports" → "Keyboard" → "Keypad on 789 UIO
+  JKL M" turns `7 8 9 / U I O / J K L / M` into the keypad keys `7 8 9 / 4 5 6 / 1 2 3 / 0`
+  without the MEGA key, for games such as Dungeon Master that use the keypad as a block.
+* Falcon: IDE hard disks transfer one sector per request (upstream's multi-sector requests hung
+  MegaST's bridge after the update).
+* **New `fccfg` (121 bytes) and `fcmount` (2304 bytes):** the menu has two more lines and three TOS
+  are remembered. Copy both from the zip.
+
 Version 1.6 - in progress (1.6-test8)
 =====================================
 

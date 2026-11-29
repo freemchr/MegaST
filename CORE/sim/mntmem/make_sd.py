@@ -10,6 +10,7 @@ SD card image for the test of remembering the mounted images (see run.sh): MBR w
     /ATARIST/BAD.ST                          100 bytes (the test's LOAD_IMAGE stub refuses it)
 
 Variants for STMOUNT: zero (1536 x 0x00), ff (1536 x 0xFF), short (1535 bytes), none (no file).
+Other variants: nv (/ATARIST/FCNVRAM for ../nvram), tosver (TOS headers for ../fcswitch).
 
 Usage: make_sd.py <image> <variant>
 """
@@ -147,6 +148,12 @@ def main():
         c = add_file(64, 0)
         img[off(c):off(c) + 64] = nv
         at_ents += entries("FCNVRAM", short_name("FCNVRAM"), 0x20, c, 64)
+    if variant == "tosver":    # TOS header test (../fcswitch/run.sh): version word at offset 2, 1200 bytes
+        for name, ver in (("T404.IMG", 0x0404), ("T306.IMG", 0x0306), ("EMU.IMG", 0x0206)):
+            c = add_file(1200, 0x5A)
+            img[off(c):off(c) + 4] = bytes([0x60, 0x2E, ver >> 8, ver & 0xFF])
+            at_ents += entries(name, short_name(name), 0x20, c, 1200)
+        at_ents += entries("ONE.IMG", short_name("ONE.IMG"), 0x20, add_file(1, 0x60), 1)
     write_dir(atarist, at_ents)
 
     write_dir(games, dots(games, atarist) + entries("DISK1.ST", short_name("DISK1.ST"), 0x20,

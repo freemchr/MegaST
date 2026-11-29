@@ -41,6 +41,27 @@ R6 (from 1.1.4 on there are no separate R4 and R5 files; if you have one of thes
 open an issue). **All versions up to 0.4.10 damage hard disk images when writing** (issue #11): if
 you wrote to an image with one of them, restore it from a backup.
 
+New in 1.7 (test): the Atari TT030
+----------------------------------
+
+> **MegaST 1.7 adds the Atari TT030 as a third machine** (test version, R6 only): Help → "Machine"
+> → "TT030". It is the Falcon's 68030 machine set up as a TT: 68030 at 32 MHz with the 68882
+> FPU, up to 10 MB ST-RAM, the 48 MB Fast RAM (TT-RAM) option, hard disks on SCSI (a TT has no
+> IDE) and no DSP. The monitor setting chooses between the TT's colour modes on VGA (default) and
+> TT high (1280x960 mono, "Monitor: Mono"). TT high has been checked in the simulation only, and its
+> HDMI output is still being worked on.
+
+* **Its own TOS:** the TT loads `atarist/tostt.img` (TOS 3.06, 512 KB; not in the zip, use a dump
+  of your own TT). Without it, the TT starts with `tosfalc.img` (the EmuTOS in the zip runs on both
+  the Falcon and the TT). A TOS chosen with "TOS:" is remembered for the TT on its own, as for the
+  ST and the Falcon.
+* **The wrong TOS is refused:** TOS 4.x (Falcon) on the TT and TOS 3.x (TT) on the Falcon give a
+  message, and the file browser stays open. The core reads the version from the TOS header.
+* The Falcon's settings page is now "Falcon/TT settings" and is used by both machines.
+* **New settings files again:** `atarist/fccfg` now has 121 bytes (a TT030 line in "Machine" and the
+  keypad block in "Keyboard") and `atarist/fcmount` 2304 bytes (a TOS remembered per machine).
+  **Copy both from the zip**, otherwise the settings and the remembered images are not saved.
+
 New in 1.1.6: the Atari Falcon030
 ---------------------------------
 
@@ -59,7 +80,7 @@ together are grouped:
  <floppy, hard disk, TOS and cartridge lines>
  Machine                 >   Atari ST, Atari STe, Mega STe, STEroids, Falcon030
  ST/STe settings         >   memory, blitter, mono monitor, borders, Viking card, stereo YM
- Falcon030 settings      >   monitor (VGA/RGB/TV/mono), CPU 32 MHz, 4 MB ST-RAM, Fast RAM
+ Falcon/TT settings      >   monitor (VGA/RGB/TV/mono), CPU 32 MHz, 4 MB ST-RAM, Fast RAM
  Drives & images         >   write protection, floppy swap, real floppy drive, remembering images
  Controllers & ports     >   mice, joysticks, joypads, PMOD ports, Cubase dongles, keyboard
  HDMI / VGA              >   video modes, scanlines, 15 kHz
@@ -72,7 +93,7 @@ each machine has its own:
 
 | | Atari ST / STe | Falcon030 |
 |--|--|--|
-| Loaded at power on and after switching to it | `atarist/tos.img` | `atarist/tosfalc.img` |
+| Loaded at power on and after switching to it | `atarist/tos.img` | `atarist/tosfalc.img` (the TT030 since 1.7: `atarist/tostt.img`) |
 | In the zip | EmuTOS (256 KB) | EmuTOS for the Falcon (512 KB) |
 | TOS it can run | 192 KB (1.00–1.04) or 256 KB (1.06–2.06), EmuTOS | 512 KB (TOS 4.0x), EmuTOS 512 KB |
 | A TOS chosen with "TOS:" | remembered for the ST | remembered for the Falcon |
@@ -215,16 +236,19 @@ Requirements
     [EmuTOS](https://emutos.sourceforge.io) as `tos.img`; a TOS ROM dump of your own Atari also works.
   * `tosfalc.img`: the TOS of the Falcon030 (512 KB; EmuTOS for the Falcon in the release zip, or
     your own TOS 4.0x), and `fcnvram`, the Falcon's NVRAM (in the release zip).
+  * `tostt.img`: the TOS of the TT030 (TOS 3.06, 512 KB, optional: without it the TT uses
+    `tosfalc.img`).
   * your floppy disk images (`.st`), hard disk images (`.hd`, `.img`, `.vhd`) and cartridges (`.stc`, `.img`)
   * `fccfg`, an empty settings file, if you want the menu settings to be saved (in the release
     zip, or `cd M2M/tools && ./make_config.sh fccfg auto`). **Without it, the menu works but its
     settings are not saved.** The file must have exactly as many bytes as the menu has lines
-    (`OPTM_SIZE` in `CORE/vhdl/config.vhd`, currently 119). Up to 1.1.5 the file was `stcfg` (104
+    (`OPTM_SIZE` in `CORE/vhdl/config.vhd`, currently 121; 119 from 1.1.6 to 1.6). Up to 1.1.5 the file was `stcfg` (104
     bytes); 1.1.6 does not read it, so copy `fccfg` from the zip (the settings start from the
     defaults once).
   * `fcmount`, if the core shall remember the mounted floppy and hard disk images and the TOS and
     cartridge chosen in the menu (in the release zip; up to 1.1.5 `stmount`). It must have exactly
-    1792 bytes, all 0x00 or all 0xFF (e.g. `python3 -c "open('fcmount','wb').write(bytes(1792))"`).
+    2304 bytes (1792 from 1.1.6 to 1.6), all 0x00 or all 0xFF (e.g.
+    `python3 -c "open('fcmount','wb').write(bytes(2304))"`).
 
 Usage
 -----
@@ -263,6 +287,19 @@ Usage
 
 * Numeric keypad: hold the <kbd>MEGA</kbd> key. MEGA + `0`..`9`, `+`, `-`, `*`, `/`, `.` and
   <kbd>Return</kbd> are the keypad keys, MEGA + Shift + `8` / `9` are the keypad keys `(` and `)`.
+* **Keypad block for games** (1.7, "Controllers & ports" → "Keyboard" → "Keypad on 789 UIO JKL M",
+  issue #39): games that use the keypad as a block, such as Dungeon Master (turn with `7` `9`, move
+  with `8` `4` `5` `6`), get it without the MEGA key, laid out like the keypad of a laptop:
+
+  | MEGA65               | Atari ST keypad      |
+  |----------------------|----------------------|
+  | `7` `8` `9`          | `7` `8` `9`          |
+  | `U` `I` `O`          | `4` `5` `6`          |
+  | `J` `K` `L`          | `1` `2` `3`          |
+  | `M`                  | `0`                  |
+
+  These ten keys then type no letters or digits (switch back to "ST keys" to type names); all other
+  keys stay as they are.
 * **Keyboard "as printed"** (0.4.8, "Controllers & ports" → "Keyboard", issue #6): digits and symbols
   give the character printed on the MEGA65 key instead of the ST key at the same position, e.g.
   Shift + `2` is `"`, `+` is `+`, `@` is `@`, `:` is `:`. The ST's own layout depends on the
@@ -322,7 +359,7 @@ toggles, <kbd>Space</kbd> on a drive line ejects the image. A line with `>` open
 | Hard disk 0:, Hard disk 1: | mounts a hard disk image (ACSI on the ST; on the Falcon IDE master/slave, or SCSI ID 0/1 with "Hard disks on SCSI") |
 | Cartridge: | loads a cartridge image (ST/STe only); <kbd>Space</kbd> removes it |
 | Machine: | the machine, see below |
-| ST/STe settings, Falcon030 settings, Drives & images, Controllers & ports, HDMI:, VGA: | submenus, see below |
+| ST/STe settings, Falcon/TT settings, Drives & images, Controllers & ports, HDMI:, VGA: | submenus, see below |
 | HDMI: CRT emulation | a CRT-like picture on HDMI (scaler filter); off by default |
 | Zoom-in (hide border) | shows only the graphics area without the border; off by default |
 | Audio improvements | filters the sound; off by default |
@@ -335,6 +372,7 @@ toggles, <kbd>Space</kbd> on a drive line ejects the image. A line with `>` open
 |--------|--|
 | Atari ST (default), Atari STe, Mega STe (16 MHz), STEroids (turbo) | the ST family; changing between them restarts the ST with a cold boot |
 | Falcon030 | the Falcon (test, R6 only). Switching between the ST family and the Falcon closes the menu, loads the TOS of the new machine and starts it |
+| TT030 | the TT (test since 1.7, R6 only): the Falcon's machine set up as a TT, with its own TOS (`tostt.img`). Switching to or from it works like the Falcon |
 
 **ST/STe settings** (only for the ST family)
 
@@ -348,7 +386,7 @@ toggles, <kbd>Space</kbd> on a drive line ejects the image. A line with `>` open
 | Viking 1280x1024 card | off | the Viking/SM194 card; a change resets the ST ([Viking/SM194 card](#vikingsm194-card)) |
 | Stereo YM sound | off | the three YM2149 channels spread over left and right instead of mono |
 
-**Falcon030 settings** (only for the Falcon)
+**Falcon/TT settings** (only for the Falcon030 and the TT030; on the TT, "Monitor: Mono" is TT high 1280x960 and every other choice the TT's VGA colour modes, and the CPU always runs at 32 MHz)
 
 | Setting | Default | What it does |
 |---------|---------|--------------|
@@ -380,7 +418,7 @@ Hard disks are always remembered.
 | STe joypads | off | the MEGA65 joysticks on the enhanced joystick ports (STe, Falcon) |
 | PMOD: RS232/MIDI/printer | off | serial, MIDI and printer port on the PMOD headers ([PMOD headers](#pmod-headers-serial-port-midi-printer)) |
 | Cubase dongle | off | a Cubase 2/3 dongle in the cartridge port (ST) |
-| Keyboard: ST keys (positional) / As printed, US TOS / As printed, UK TOS | positional | the keyboard layout ([Usage](#usage)) |
+| Keyboard: ST keys (positional) / As printed, US TOS / As printed, UK TOS / Keypad on 789 UIO JKL M | positional | the keyboard layout ([Usage](#usage)) |
 
 **HDMI:** 720p 50 Hz (default), 720p 60 Hz, 576p 50 Hz 4:3 or 5:4, 640x480, 720x480, 800x600, and
 "DVI mode (no sound)" for DVI monitors. **VGA:** 31 kHz (default), 15 kHz (RGB, SCART), 15 kHz with
@@ -476,8 +514,8 @@ the same image and TOS.
 TOS
 ---
 
-Each machine has its own TOS: `/atarist/tos.img` for the ST family and `/atarist/tosfalc.img` for
-the Falcon030 are loaded at power on and when you switch to that machine. "TOS:" in the menu loads
+Each machine has its own TOS: `/atarist/tos.img` for the ST family, `/atarist/tosfalc.img` for
+the Falcon030 and `/atarist/tostt.img` for the TT030 (if it is missing: `tosfalc.img`) are loaded at power on and when you switch to that machine. "TOS:" in the menu loads
 another TOS image (`.img` or `.rom`) for the machine that runs and restarts it (cold boot). With
 `/atarist/fcmount` on the SD card (in the release zip), this choice is remembered **for that
 machine** and loaded again at the next start and after switching back to it. Without `fcmount`,
@@ -489,8 +527,10 @@ in a table: [New in 1.1.6](#new-in-116-the-atari-falcon030).
 | Atari ST | 192k TOS 1.00 - 1.04, 256k TOS 1.06 - 2.06, EmuTOS |
 | Atari STe, Mega STe, STEroids | TOS 1.06 or newer (1.62, 2.06), EmuTOS |
 | Falcon030 | 512k TOS 4.0x (4.04 tested), EmuTOS for the Falcon (512 KB) |
+| TT030 | 512k TOS 3.06, EmuTOS (512 KB) |
 
-A TOS of the wrong size for the machine is refused with a message.
+A TOS of the wrong size for the machine is refused with a message, and so is a TT TOS (3.x) on the
+Falcon or a Falcon TOS (4.x) on the TT.
 
 **Mega STe speed:** like a real Mega STE, the Mega STe mode starts at 8 MHz with the cache off; TOS
 2.06 does not switch it. Set 16 MHz and the cache in the XControl "General" panel (or with a speed
