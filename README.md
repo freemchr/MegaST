@@ -25,8 +25,12 @@ disk images; the Falcon030 boots EmuTOS, TOS 4.04 and FreeMiNT and runs several 
 on the MEGA65. Please report problems and successes in the
 [issues](https://github.com/freemchr/MegaST/issues).
 
-**Latest version: [1.5](https://github.com/freemchr/MegaST/releases/tag/v1.5)**
-(November 4, 2026): on the Falcon, EmuTOS with "Hard disks on SCSI" now also works with slow SD
+**Latest version: [1.6](https://github.com/freemchr/MegaST/releases/tag/v1.6)**
+(November 30, 2026): much faster hard disk images (whole sectors per transfer), a much
+faster Falcon FPU (Hazard3 RISC-V), Falcon interlaced RGB/TV modes woven into one picture on HDMI,
+the Falcon joystick in games, an ST floppy image as B: next to the real drive as A:, no more HDMI
+freeze after a reset, and the "Error code: 2704" fix in the file browser; see `VERSIONS.md`. 1.5
+(November 4, 2026): on the Falcon, EmuTOS with "Hard disks on SCSI" also works with slow SD
 cards (installing and copying no longer stop with "Your output device is not receiving data"); see
 `VERSIONS.md`. 1.4 (November 2, 2026) brought the first, too short, fix for this. `VERSIONS.md`. 1.3 (November 1, 2026): Space on the "TOS:" line removes a chosen TOS; for the
 Falcon a faster turbo with the caches off, cartridges refused cleanly, and `FASTRAM.PRG`

@@ -20,8 +20,8 @@ Version 1.7 - in progress (1.7-test1)
 * **New `fccfg` (121 bytes) and `fcmount` (2304 bytes):** the menu has two more lines and three TOS
   are remembered. Copy both from the zip.
 
-Version 1.6 - in progress (1.6-test8)
-=====================================
+Version 1.6 - November 30, 2026
+===============================
 
 * **Hard disks faster** (issue #38): the firmware moved every byte of a hard disk image on its own
   through the FAT32 code (about 33 KB/s, measured in issue #34). It now copies each sector in one go
@@ -98,6 +98,10 @@ Version 1.6 - in progress (1.6-test8)
   reset button the program said that TOS knows the Fast RAM already, but TOS had none. The marks it
   checked survive a reset in memory. It now asks GEMDOS (`Mxalloc`) instead; in the simulation the
   Fast RAM is there again after a reset (`extras/FASTRAM.PRG` in the zip).
+* **Falcon: fixes from the upstream Falcon core** (1.6): a DMA write in the same clock as a load of
+  the CPU's read buffer left stale data in it (Falcon_MiSTer 56fd12c); the 68030 took an interrupt
+  while a posted write was outstanding, and RTE read its stack frame in the wrong mode (AP68030
+  31a229e); an FPU instruction waiting across FSAVE/FRESTORE was lost (Falcon_MiSTer 4749571).
 
 Version 1.5 - November 4, 2026
 ==============================
