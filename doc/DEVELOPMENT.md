@@ -19,6 +19,7 @@ How the port works
 | `CORE/vhdl/keyboard.vhd` | MEGA65 keyboard to Atari ST keyboard matrix |
 | `CORE/vhdl/tos_loader.vhd` | QNICE devices: receive `tos.img`, a TOS image chosen in the menu and cartridges from the M2M ROM loader and write them to SDRAM |
 | `CORE/verilog/acsi_ctrl.sv` | ACSI "IO controller" in hardware (on MiSTer, the ARM executes the ACSI commands) |
+| `CORE/verilog/tt_hdmi.sv` | TT high (1280x960 mono) of the TT030 into the Viking frame buffer (M2M `digital_pipeline.vhd`), shown 1:1 in the SXGA HDMI mode; recognises TT high from the picture, `main.vhd` shares the buffer between the ST's Viking and the TT |
 | `CORE/verilog/viking_scale.sv` | 2:1 downscaler for the Viking card (1280x1024 @ 96 MHz to 640x512 @ 32 MHz) |
 | `CORE/verilog/rp5c15_m65.sv` | Mega ST real time clock (RP5C15), fed by the MEGA65 RTC |
 | `CORE/vhdl/floppy_swap.vhd` | Swapping the floppy drives A: and B: (the FDC's image geometry is announced again) |

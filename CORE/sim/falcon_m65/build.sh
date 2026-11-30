@@ -35,7 +35,7 @@ verilator --cc --exe --build -j 8 -O3 --x-assign fast --x-initial fast \
 	-Wno-INITIALDLY -Wno-BLKANDNBLK -Wno-LATCH \
 	--top-module tb_top -Mdir $MDIR $DEFS \
 	-I$R/AP68030/rtl -I$R/AP68030/rtl/core -I$F -I$F/dsp \
-	tb_top.sv $V/falcon_m65.sv $V/wd1772_m65.v $MDIR/wf1772ip.v $V/falcon_kbd_map.v $V/falcon_sdram.v $V/sdram_pinstage.v $EXTRA \
+	tb_top.sv $V/tt_hdmi.sv $V/falcon_m65.sv $V/wd1772_m65.v $MDIR/wf1772ip.v $V/falcon_kbd_map.v $V/falcon_sdram.v $V/sdram_pinstage.v $EXTRA \
 	../falcon_sdram/sdram_strict.v ../sim_stubs.v \
 	$R/AP68030/rtl/*.v $F/*.sv $F/dsp/*.sv $R/scc/*.v $R/scu/*.v $R/vme/*.sv sim_main.cpp
 echo "Done: $MDIR/Vtb_top"

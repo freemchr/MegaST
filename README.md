@@ -52,8 +52,11 @@ New in 1.7 (test): the Atari TT030
 > → "TT030". It is the Falcon's 68030 machine set up as a TT: 68030 at 32 MHz with the 68882
 > FPU, up to 10 MB ST-RAM, the 48 MB Fast RAM (TT-RAM) option, hard disks on SCSI (a TT has no
 > IDE) and no DSP. The monitor setting chooses between the TT's colour modes on VGA (default) and
-> TT high (1280x960 mono, "Monitor: Mono"). TT high has been checked in the simulation only, and its
-> HDMI output is still being worked on.
+> TT high (1280x960 mono, "Monitor: Mono"). On HDMI, TT high is shown sharp and 1:1 in 1280x1024 at
+> 60 Hz (black bands above and below), like the ST's Viking card; the other TT modes go through the
+> normal scaler. On VGA, TT high comes out at the core's speed (about 22 Hz, 22 kHz lines), which
+> most VGA monitors do not show: use HDMI for TT high. TT high has been checked in the simulation
+> only so far.
 
 * **Its own TOS:** the TT loads `atarist/tostt.img` (TOS 3.06, 512 KB; not in the zip, use a dump
   of your own TT). Without it, the TT starts with `tosfalc.img` only if that runs on a TT (the

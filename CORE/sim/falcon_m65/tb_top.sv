@@ -168,4 +168,22 @@ endfunction
 
 final $display("SDRAM: %0d refreshes, %0d timing errors", sdram.refs, sdram.errors);
 
+// TT high on HDMI (tt_hdmi.sv): the frame buffer of the Viking card as digital_pipeline.vhd has it,
+// written on clk_96; at the end of the run it goes to ttfb.hex (80 words a line, 1024 lines) when
+// TT high was shown at all, for ttfb_check.py
+wire        tt_act, tt_we;
+wire [16:0] tt_addr;
+wire [15:0] tt_data;
+tt_hdmi tt_hdmi (.clk(clk_32), .en(tt_mode), .ce(ce_pix), .white(r[7]), .hblank(hblank), .vblank(vblank),
+	.active(tt_act), .fb_we(tt_we), .fb_addr(tt_addr), .fb_data(tt_data));
+reg [15:0] ttfb [0:81919];
+reg        tt_seen = 1'b0, tt_act_d = 1'b0;
+always @(posedge clk_96) if (tt_we && tt_addr < 17'd81920) ttfb[tt_addr] <= tt_data;
+always @(posedge clk_32) begin
+	tt_act_d <= tt_act;
+	if (tt_act != tt_act_d) $display("tt_hdmi: TT high on HDMI %s", tt_act ? "on" : "off");
+	if (tt_act) tt_seen <= 1'b1;
+end
+final if (tt_seen) $writememh("ttfb.hex", ttfb);
+
 endmodule

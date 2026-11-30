@@ -411,6 +411,22 @@ component falcon_m65 is
    );
 end component falcon_m65;
 
+-- TT high (1280x960 mono) 1:1 on HDMI through the Viking card's frame buffer (tt_hdmi.sv)
+component tt_hdmi is
+   port (
+      clk             : in    std_logic;
+      en              : in    std_logic;
+      ce              : in    std_logic;
+      white           : in    std_logic;
+      hblank          : in    std_logic;
+      vblank          : in    std_logic;
+      active          : out   std_logic;
+      fb_we           : out   std_logic;
+      fb_addr         : out   std_logic_vector(16 downto 0);
+      fb_data         : out   std_logic_vector(15 downto 0)
+   );
+end component tt_hdmi;
+
 signal reset_core     : std_logic;
 signal reset_st       : std_logic;
 
@@ -426,6 +442,13 @@ signal st_hd_led      : std_logic;
 signal st_r, st_g, st_b : std_logic_vector(7 downto 0);
 signal st_hs, st_vs, st_hblank, st_vblank, st_ce, st_31khz : std_logic;
 signal st_viking_hdmi : std_logic;
+signal st_vfb_we      : std_logic;                       -- the ST's Viking card into the HDMI frame buffer
+signal st_vfb_addr    : std_logic_vector(16 downto 0);
+signal st_vfb_data    : std_logic_vector(15 downto 0);
+signal tt_hi_hdmi     : std_logic;                       -- TT high shown 1:1 (tt_hdmi.sv)
+signal tt_fb_we       : std_logic;
+signal tt_fb_addr     : std_logic_vector(16 downto 0);
+signal tt_fb_data     : std_logic_vector(15 downto 0);
 
 -- Falcon030 (falcon_m65.sv): runs while falcon_i is 1, the ST is held in reset then and the
 -- Falcon's SDRAM controller drives the pin registers of sdram_m65.v
@@ -749,9 +772,9 @@ begin
          video_ce        => st_ce,
          video_31khz     => st_31khz,
          viking_hdmi     => st_viking_hdmi,
-         viking_fb_we    => viking_fb_we_o,
-         viking_fb_addr  => viking_fb_addr_o,
-         viking_fb_data  => viking_fb_data_o,
+         viking_fb_we    => st_vfb_we,
+         viking_fb_addr  => st_vfb_addr,
+         viking_fb_data  => st_vfb_data,
 
          audio_l         => audio_l,
          audio_r         => audio_r,
@@ -943,9 +966,30 @@ begin
             sd_doe_o        => sdram_ext_doe,
             sd_din_i        => sdram_ext_din
          ); -- i_falcon
+
+   -- TT high of the TT030: 1:1 on HDMI through the Viking card's frame buffer (the ST does not
+   -- run then). tt_hdmi.sv writes in clk_main_i, the buffer's port runs on clk_sdram_i (phase
+   -- aligned, 3:1): a write is held for one clk_main_i clock and written three times.
+   i_tt_hdmi : tt_hdmi
+      port map (
+         clk             => clk_main_i,
+         en              => falcon and falcon_tt_i,
+         ce              => f_ce,
+         white           => f_r(7),
+         hblank          => f_hblank,
+         vblank          => f_vblank,
+         active          => tt_hi_hdmi,
+         fb_we           => tt_fb_we,
+         fb_addr         => tt_fb_addr,
+         fb_data         => tt_fb_data
+      ); -- i_tt_hdmi
    end generate g_falcon;
 
    g_no_falcon : if G_BRAM_MEM /= 0 generate
+      tt_hi_hdmi     <= '0';
+      tt_fb_we       <= '0';
+      tt_fb_addr     <= (others => '0');
+      tt_fb_data     <= (others => '0');
       f_dio_ack      <= '0';
       f_sd_lba       <= (others => '0');
       f_sd_rd        <= (others => '0');
@@ -994,7 +1038,10 @@ begin
    video_green_o  <= f_g            when falcon = '1' else st_g;
    video_blue_o   <= f_b            when falcon = '1' else st_b;
    video_hs_o     <= f_hs           when falcon = '1' else st_hs;
-   viking_hdmi_o  <= st_viking_hdmi and not falcon;
+   viking_hdmi_o  <= (st_viking_hdmi and not falcon) or (tt_hi_hdmi and falcon);
+   viking_fb_we_o   <= tt_fb_we   when falcon = '1' else st_vfb_we;
+   viking_fb_addr_o <= tt_fb_addr when falcon = '1' else st_vfb_addr;
+   viking_fb_data_o <= tt_fb_data when falcon = '1' else st_vfb_data;
    video_vs_o     <= f_vs           when falcon = '1' else st_vs;
    video_hblank_o <= f_hblank       when falcon = '1' else st_hblank;
    video_vblank_o <= f_vblank       when falcon = '1' else st_vblank;

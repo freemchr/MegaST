@@ -1,4 +1,4 @@
-Version 1.7 - in progress (1.7-test2)
+Version 1.7 - in progress (1.7-test3)
 =====================================
 
 * **A machine never starts the other machine's TOS** (1.7-test2): in 1.7-test1 only a TOS chosen with
@@ -15,8 +15,13 @@ Version 1.7 - in progress (1.7-test2)
   68030 machine, updated to upstream Falcon_MiSTer c4f2317 (which added the TT: TT shifter and DMA,
   SCC, SCU, VME), set up as a TT: 68030 at 32 MHz, 68882, up to 10 MB ST-RAM, the 48 MB Fast RAM
   option, hard disks on SCSI, no DSP. "Monitor: Mono" gives TT high (1280x960), every other
-  choice the TT's VGA colour modes. EmuTOS boots to the desktop in both in the simulation; TT high on
-  HDMI is not finished yet.
+  choice the TT's VGA colour modes. EmuTOS boots to the desktop in both in the simulation.
+* **TT high on HDMI** (1.7-test3): TT high (1280x960 mono) is shown 1:1 in 1280x1024 at 60 Hz through
+  the Viking card's frame buffer and HDMI mode, with 32 black lines above and below, instead of a
+  22 Hz picture scaled down to 720 lines. The core recognises TT high from the picture (two frames
+  of 960 lines of 1280 pixels); every other TT mode uses the normal scaler. Checked in the Falcon
+  bench (the frame buffer matches the TT's picture pixel for pixel). On VGA, TT high still runs at
+  the core's speed (about 22 Hz), which most VGA monitors do not show.
 * **Each machine boots its own TOS:** the TT loads `atarist/tostt.img` (TOS 3.06, not in the zip;
   without it `tosfalc.img`, EmuTOS runs on both). A TOS chosen with "TOS:" is remembered for each of
   the three machines, and switching between Falcon and TT now also loads the other TOS. The core
