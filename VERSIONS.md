@@ -1,5 +1,15 @@
-Version 1.7 - in progress (1.7-test1)
+Version 1.7 - in progress (1.7-test2)
 =====================================
+
+* **A machine never starts the other machine's TOS** (1.7-test2): in 1.7-test1 only a TOS chosen with
+  "TOS:" was checked. The files loaded at power on and after a switch were not, so a TT without
+  `tostt.img` started `tosfalc.img` even when that was TOS 4.04 (the Falcon's TOS, which many users
+  copy there). Now the TT takes `tostt.img` or `tosfalc.img` only if it runs on a TT (512 KB, not
+  TOS 4.x), and the Falcon takes `tosfalc.img` only if it runs on a Falcon (512 KB, not TOS 3.x). If no
+  file fits, the machine stays stopped with a message (copy TOS 3.06 to `tostt.img`, or choose a TOS
+  with "TOS:" or another machine) instead of starting a wrong TOS (before 1.7, a Falcon without
+  `tosfalc.img` started the ST's `tos.img` and crashed). Tested in the QNICE emulator with the FAT32
+  code on SD card images with seven combinations of TOS files.
 
 * **Atari TT030 as a third machine** (issue #30, test, R6 only): "Machine" → "TT030". The Falcon's
   68030 machine, updated to upstream Falcon_MiSTer c4f2317 (which added the TT: TT shifter and DMA,

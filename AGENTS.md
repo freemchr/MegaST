@@ -107,7 +107,8 @@ Simulate first. Every hardware round trip costs the maintainer time.
   self-test on the host and on the RISC-V (`CORE/sim/fpu_rv`, `H3=1`: Hazard3, the core's CPU, `selftest_h3.mem`),
   FPUTEST and `tests/fscc_irq.s` in the Falcon bench (`FPU=1 H3=1`); speed with `rv/bench.c`. Details in `doc/DEVELOPMENT.md` ("Falcon FPU").
 * `CORE/sim/fcswitch/run.sh`: which TOS the firmware loads again after a switch between ST, Falcon and TT,
-  and which TOS each machine refuses (size, version in the TOS header) (`CORE/m2m-rom/fcswitch.asm`), QNICE emulator.
+  and which TOS each machine refuses (size, version in the TOS header), also which file the auto-load TOS is
+  per machine on SD card images and the hold without a fitting TOS (`CORE/m2m-rom/fcswitch.asm`), QNICE emulator.
 * `CORE/sim/acsi_write/run.sh <emutos tos.img> [delay]`: hard disk writes (64 KB, every sector checked).
 * After a Vivado build check: timing met (WNS/WHS >= 0), no new critical warnings, no block RAM
   demoted to LUTRAM (Synth 8-5835).

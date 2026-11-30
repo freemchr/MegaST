@@ -163,8 +163,10 @@ PREP_CONNECT    RSUB    PREP_START, 1
                 ; that connect the keyboard and the joysticks to the core
 START_CONNECT   RSUB    WAIT333MS, 1
                 MOVE    M2M$CSR, R0
+                RSUB    FC_MAY_RUN, 1           ; MegaST: not without a TOS
+                RBRA    _SC_KBD, !C             ; (CORE/m2m-rom/fcswitch.asm)
                 AND     M2M$CSR_UN_RESET, @R0
-                OR      M2M$CSR_KBD_JOY, @R0
+_SC_KBD         OR      M2M$CSR_KBD_JOY, @R0
 
                 ; As soon as the core is un-reset and up and running:
                 ; Reset timer variables for the log timer

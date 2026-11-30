@@ -290,6 +290,9 @@ _OSP_WAIT       SUB     1, R1
                 MOVE    FC_HOLD, R1             ; not while the TOS of the
                 CMP     0, @R1                  ; other machine is due
                 RBRA    _OSP_UNSEL, !Z          ; (fcswitch.asm)
+                MOVE    FC_NOTOS, R1            ; nor without a TOS
+                CMP     0, @R1
+                RBRA    _OSP_UNSEL, !Z
                 AND     M2M$CSR_UN_RESET, @R0
 
                 ; Find the menu index of the item and unselect it
@@ -467,6 +470,7 @@ NV_COUNT        .BLOCK  1                       ; main loop runs to the check
 FC_MACH         .BLOCK  1                       ; 1: the TOS in the SDRAM is for the Falcon
 FC_HOLD         .BLOCK  1                       ; 1: the core waits for the TOS of the other machine
 FC_RELOAD       .BLOCK  1                       ; 1: same machine, auto-load TOS instead of the manual one
+FC_NOTOS        .BLOCK  1                       ; 1 Falcon, 2 TT: no TOS file fits it, it stays in reset
 
 ; M2M Shell variables (only include, if you included "shell.asm" above)
 #include "../../M2M/rom/shell_vars.asm"

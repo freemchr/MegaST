@@ -56,11 +56,16 @@ New in 1.7 (test): the Atari TT030
 > HDMI output is still being worked on.
 
 * **Its own TOS:** the TT loads `atarist/tostt.img` (TOS 3.06, 512 KB; not in the zip, use a dump
-  of your own TT). Without it, the TT starts with `tosfalc.img` (the EmuTOS in the zip runs on both
-  the Falcon and the TT). A TOS chosen with "TOS:" is remembered for the TT on its own, as for the
-  ST and the Falcon.
+  of your own TT). Without it, the TT starts with `tosfalc.img` only if that runs on a TT (the
+  EmuTOS in the zip runs on both the Falcon and the TT; TOS 4.04 does not). If neither fits, the TT
+  does not start: a message says to copy TOS 3.06 to `atarist/tostt.img`, or to choose a TOS with
+  "TOS:" or another machine. A TOS chosen with "TOS:" is remembered for the TT on its own, as for
+  the ST and the Falcon.
 * **The wrong TOS is refused:** TOS 4.x (Falcon) on the TT and TOS 3.x (TT) on the Falcon give a
-  message, and the file browser stays open. The core reads the version from the TOS header.
+  message, and the file browser stays open. The core reads the version from the TOS header. The TOS
+  files loaded at power on and after a switch are checked the same way: a machine never starts the
+  other machine's TOS (since 1.7-test2). This also applies to the Falcon: without a fitting
+  `tosfalc.img` it waits with a message instead of starting `tos.img`.
 * The Falcon's settings page is now "Falcon/TT settings" and is used by both machines.
 * **New settings files again:** `atarist/fccfg` now has 121 bytes (a TT030 line in "Machine" and the
   keypad block in "Keyboard") and `atarist/fcmount` 2304 bytes (a TOS remembered per machine).
@@ -240,8 +245,8 @@ Requirements
     [EmuTOS](https://emutos.sourceforge.io) as `tos.img`; a TOS ROM dump of your own Atari also works.
   * `tosfalc.img`: the TOS of the Falcon030 (512 KB; EmuTOS for the Falcon in the release zip, or
     your own TOS 4.0x), and `fcnvram`, the Falcon's NVRAM (in the release zip).
-  * `tostt.img`: the TOS of the TT030 (TOS 3.06, 512 KB, optional: without it the TT uses
-    `tosfalc.img`).
+  * `tostt.img`: the TOS of the TT030 (TOS 3.06, 512 KB; without it the TT uses `tosfalc.img` if
+    that is EmuTOS, but not TOS 4.04).
   * your floppy disk images (`.st`), hard disk images (`.hd`, `.img`, `.vhd`) and cartridges (`.stc`, `.img`)
   * `fccfg`, an empty settings file, if you want the menu settings to be saved (in the release
     zip, or `cd M2M/tools && ./make_config.sh fccfg auto`). **Without it, the menu works but its
@@ -519,7 +524,7 @@ TOS
 ---
 
 Each machine has its own TOS: `/atarist/tos.img` for the ST family, `/atarist/tosfalc.img` for
-the Falcon030 and `/atarist/tostt.img` for the TT030 (if it is missing: `tosfalc.img`) are loaded at power on and when you switch to that machine. "TOS:" in the menu loads
+the Falcon030 and `/atarist/tostt.img` for the TT030 (if it is missing: `tosfalc.img`, if that runs on a TT) are loaded at power on and when you switch to that machine. "TOS:" in the menu loads
 another TOS image (`.img` or `.rom`) for the machine that runs and restarts it (cold boot). With
 `/atarist/fcmount` on the SD card (in the release zip), this choice is remembered **for that
 machine** and loaded again at the next start and after switching back to it. Without `fcmount`,

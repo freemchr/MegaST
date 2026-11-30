@@ -10,7 +10,10 @@ SD card image for the test of remembering the mounted images (see run.sh): MBR w
     /ATARIST/BAD.ST                          100 bytes (the test's LOAD_IMAGE stub refuses it)
 
 Variants for STMOUNT: zero (1536 x 0x00), ff (1536 x 0xFF), short (1535 bytes), none (no file).
-Other variants: nv (/ATARIST/FCNVRAM for ../nvram), tosver (TOS headers for ../fcswitch).
+Other variants: nv (/ATARIST/FCNVRAM for ../nvram), tosver (TOS headers for ../fcswitch),
+auto:NAME=VVVV/KB,... (TOS files for the auto-load TOS test of ../fcswitch, e.g.
+auto:TOSTT.IMG=0306/512,TOSFALC.IMG=0404/512: header version $0306, 512 KB in the directory entry;
+only the first sector is stored).
 
 Usage: make_sd.py <image> <variant>
 """
@@ -154,6 +157,14 @@ def main():
             img[off(c):off(c) + 4] = bytes([0x60, 0x2E, ver >> 8, ver & 0xFF])
             at_ents += entries(name, short_name(name), 0x20, c, 1200)
         at_ents += entries("ONE.IMG", short_name("ONE.IMG"), 0x20, add_file(1, 0x60), 1)
+    if variant.startswith("auto:"):   # auto-load TOS test (../fcswitch/run.sh)
+        for item in filter(None, variant[5:].split(",")):
+            name, spec = item.split("=")
+            ver, kb = spec.split("/")
+            ver = int(ver, 16)
+            c = add_file(SECTOR, 0x5A)
+            img[off(c):off(c) + 4] = bytes([0x60, 0x2E, ver >> 8, ver & 0xFF])
+            at_ents += entries(name, short_name(name), 0x20, c, int(kb) * 1024)
     write_dir(atarist, at_ents)
 
     write_dir(games, dots(games, atarist) + entries("DISK1.ST", short_name("DISK1.ST"), 0x20,

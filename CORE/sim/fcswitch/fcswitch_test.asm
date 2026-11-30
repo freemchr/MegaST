@@ -44,6 +44,8 @@
 
 #define RELEASE
 #include "../../../M2M/rom/main.asm"
+// the emulator keeps no I/O registers: the control register of the core in RAM
+#define M2M$CSR TEST_CSR
 
 START_FIRMWARE  MOVE    STR_START, R8
                 SYSCALL(puts, 1)
@@ -61,6 +63,12 @@ START_FIRMWARE  MOVE    STR_START, R8
                 MOVE    0, @R0
 
                 MOVE    TT_BIT, R0
+                MOVE    0, @R0
+                MOVE    FC_NOTOS, R0
+                MOVE    0, @R0
+                MOVE    AUTO_NOTOS, R0
+                MOVE    0, @R0
+                MOVE    N_MSG, R0
                 MOVE    0, @R0
 
                 ; 1.
@@ -496,6 +504,112 @@ _T12_END
                 MOVE    2, R9
                 RSUB    CHECK_EQ, 1
 
+                ; 13. no TOS fits the machine (FC_NOTOS): a TOS restored at
+                ; power on clears it (FC_INIT)
+                MOVE    FC_NOTOS, R0
+                MOVE    2, @R0
+                MOVE    CRTROM_MAN_LDF, R0
+                MOVE    1, @R0
+                RSUB    FC_INIT, 1
+                MOVE    FC_NOTOS, R8
+                MOVE    0, R9
+                RSUB    CHECK_EQ, 1
+                MOVE    CRTROM_MAN_LDF, R0
+                MOVE    0, @R0
+
+                ; 14. the main loop shows the message while nothing else is
+                ; on the screen and keeps the core in reset; a TOS chosen
+                ; with "TOS:" starts it
+                MOVE    FC_HOLD, R0
+                MOVE    0, @R0
+                MOVE    FC_NOTOS, R0
+                MOVE    2, @R0
+                MOVE    M2M$CSR, R0
+                MOVE    M2M$CSR_RESET, @R0
+                RSUB    FC_SWITCH, 1
+                MOVE    N_MSG, R8
+                MOVE    1, R9
+                RSUB    CHECK_EQ, 1
+                MOVE    LAST_MSG, R8
+                MOVE    STR_FC_NOTT, R9
+                RSUB    CHECK_EQ, 1
+                RSUB    CHECK_RESET1, 1
+                RSUB    FC_SWITCH, 1            ; shown: not again
+                MOVE    N_MSG, R8
+                MOVE    1, R9
+                RSUB    CHECK_EQ, 1
+                RSUB    SCR$OSM_OFF, 1          ; the menu closed: again
+                MOVE    FC_NOTOS, R0
+                MOVE    1, @R0
+                RSUB    FC_SWITCH, 1
+                MOVE    N_MSG, R8
+                MOVE    2, R9
+                RSUB    CHECK_EQ, 1
+                MOVE    LAST_MSG, R8
+                MOVE    STR_FC_NOFAL, R9
+                RSUB    CHECK_EQ, 1
+                RSUB    CHECK_RESET1, 1
+                RSUB    FC_MAY_RUN, 1           ; power on: stays in reset
+                RSUB    CHECK_NC, 1
+                MOVE    CRTROM_MAN_LDF, R0      ; "TOS:"
+                MOVE    1, @R0
+                RSUB    FC_SWITCH, 1
+                MOVE    FC_NOTOS, R8
+                MOVE    0, R9
+                RSUB    CHECK_EQ, 1
+                RSUB    CHECK_RESET0, 1
+                RSUB    FC_MAY_RUN, 1
+                RSUB    CHECK_C, 1
+                MOVE    CRTROM_MAN_LDF, R0
+                MOVE    0, @R0
+
+                ; 15. the same machine chosen again: no start without a TOS
+                MOVE    FC_MACH, R0             ; FC_MACH = TT (case 12)
+                MOVE    2, @R0
+                MOVE    FC_NOTOS, R0
+                MOVE    2, @R0
+                MOVE    M2M$CSR, R0
+                MOVE    M2M$CSR_RESET, @R0
+                RSUB    FC_CHECK, 1
+                RSUB    CHECK_RESET1, 1
+                MOVE    FC_NOTOS, R0            ; with a TOS it starts
+                MOVE    0, @R0
+                RSUB    FC_CHECK, 1
+                RSUB    CHECK_RESET0, 1
+
+                ; 16. switch to a machine without a fitting TOS: it stays in
+                ; reset; back to the ST: it starts
+                MOVE    MNT_ON, R0
+                MOVE    0, @R0
+                MOVE    FC_MACH, R0
+                MOVE    0, @R0
+                MOVE    FC_HOLD, R0
+                MOVE    1, @R0
+                MOVE    AUTO_NOTOS, R0          ; FC_AUT_NAME finds none
+                MOVE    2, @R0
+                MOVE    ENTRY_TOS, R0           ; no remembered TOS for it
+                MOVE    0, @R0
+                MOVE    CRTROM_MAN_LDF, R0
+                MOVE    0, @R0
+                MOVE    M2M$CSR, R0
+                MOVE    M2M$CSR_RESET, @R0
+                RSUB    FC_SWITCH, 1
+                MOVE    FC_NOTOS, R8
+                MOVE    2, R9
+                RSUB    CHECK_EQ, 1
+                RSUB    CHECK_RESET1, 1
+                MOVE    TT_BIT, R0
+                MOVE    0, @R0
+                MOVE    FC_HOLD, R0
+                MOVE    1, @R0
+                MOVE    AUTO_NOTOS, R0
+                MOVE    0, @R0
+                RSUB    FC_SWITCH, 1
+                MOVE    FC_NOTOS, R8
+                MOVE    0, R9
+                RSUB    CHECK_EQ, 1
+                RSUB    CHECK_RESET0, 1
+
                 MOVE    FAILS, R0
                 CMP     0, @R0
                 RBRA    _T_FAIL, !Z
@@ -508,6 +622,27 @@ _T_FAIL         MOVE    STR_FAIL, R8
                 SYSCALL(puthex, 1)
                 SYSCALL(crlf, 1)
                 HALT
+
+; the reset bit of the core: 1 (CHECK_RESET1) or 0 (CHECK_RESET0)
+CHECK_RESET1    MOVE    1, R9
+                RBRA    _CR_1, 1
+CHECK_RESET0    XOR     R9, R9
+_CR_1           MOVE    M2M$CSR, R8
+                MOVE    @R8, R8
+                AND     M2M$CSR_RESET, R8
+                MOVE    SCRATCH, R10
+                MOVE    R8, @R10
+                MOVE    R10, R8
+                RBRA    CHECK_EQ, 1
+; carry set (CHECK_C) or clear (CHECK_NC)
+CHECK_C         MOVE    1, R9
+                RBRA    _CC_0, 1
+CHECK_NC        MOVE    0, R9
+_CC_0           MOVE    SCRATCH, R8             ; SCRATCH: the carry
+                MOVE    1, @R8
+                RBRA    _CC_1, C
+                MOVE    0, @R8
+_CC_1           RBRA    CHECK_EQ, 1
 
 CLR_CALLS       MOVE    N_AUTO, R8
                 MOVE    0, @R8++
@@ -600,14 +735,35 @@ MNT_SAVE        INCRB
 CRTROM_AUTOLOAD INCRB
                 MOVE    N_AUTO, R0
                 ADD     1, @R0
-                DECRB
+                MOVE    AUTO_NOTOS, R0          ; as FC_AUT_NAME: no TOS fits
+                CMP     0, @R0
+                RBRA    _CA_RET, Z
+                MOVE    FC_NOTOS, R1
+                MOVE    @R0, @R1
+_CA_RET                DECRB
                 RET
 SCR$OSM_OFF     INCRB
                 MOVE    N_OSMOFF, R0
                 ADD     1, @R0
+                MOVE    M2M$CSR, R0
+                AND     M2M$CSR_UN_OSM, @R0
                 DECRB
                 RET
 SAVE_DEVSEL     RET
+FRAME_FULLSCR   RET
+SCR$GOTOXY      RET
+SCR$OSM_M_ON    INCRB
+                MOVE    M2M$CSR, R0
+                OR      M2M$CSR_OSM, @R0
+                DECRB
+                RET
+SCR$PRINTSTR    INCRB                           ; counts, remembers the text
+                MOVE    N_MSG, R0
+                ADD     1, @R0
+                MOVE    LAST_MSG, R0
+                MOVE    R8, @R0
+                DECRB
+                RET
 RESTORE_DEVSEL  RET
 CRTROM_CSR_W    INCRB
                 MOVE    N_UNLOAD, R0
@@ -694,6 +850,11 @@ N_SAVE          .BLOCK  1
 FC_MACH         .BLOCK  1
 FC_HOLD         .BLOCK  1
 FC_RELOAD       .BLOCK  1
+FC_NOTOS        .BLOCK  1
+TEST_CSR        .BLOCK  1
+AUTO_NOTOS      .BLOCK  1
+N_MSG           .BLOCK  1
+LAST_MSG        .BLOCK  1
 MNT_SHOWN       .BLOCK  1
 CRTROM_MAN_LDF  .BLOCK  2
 MNT_ON          .BLOCK  1

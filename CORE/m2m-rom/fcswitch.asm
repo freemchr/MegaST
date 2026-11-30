@@ -26,9 +26,13 @@
 ; Each machine has its own TOS:
 ; * the auto-load TOS: /atarist/tos.img for the ST, /atarist/tosfalc.img for
 ;   the Falcon, /atarist/tostt.img for the TT (FC_AUT_NAME, called by
-;   CRTROM_AUTOLOAD, also at power on; without tostt.img the TT gets
-;   tosfalc.img (EmuTOS runs on both), without that one tos.img, so the menu
-;   still works)
+;   CRTROM_AUTOLOAD, also at power on). Each file must fit the machine (512
+;   KB, the version as in FC_TOS_CHECK). Without a fitting tostt.img the TT
+;   gets tosfalc.img if that fits the TT (EmuTOS runs on both, TOS 4.x does
+;   not). If no file fits, tos.img is loaded only so that the loader is
+;   satisfied, and the machine stays in reset (FC_NOTOS) with a message
+;   until a TOS is chosen with "TOS:" or another machine (FC_SWITCH,
+;   FC_MAY_RUN): it never starts a TOS of the other machine.
 ; * a TOS loaded with the menu item "TOS:", remembered per machine: the
 ;   remembered images (mntmem.asm) have three entries more than the vdrives
 ;   and CRTs/ROMs, one per machine (CRT/ROM id CRTROM_MAN_MAX + machine), which hold the manual
@@ -51,8 +55,9 @@ FC_CRT_TOS      .EQU    0                       ; C_CRTROMS_MAN (globals.vhd)
 LOG_FC_SWITCH   .ASCII_W "Machine changed, loading its TOS\n"
 LOG_FC_RELOAD   .ASCII_W "Machine: manual TOS removed, loading the auto-load TOS\n"
 LOG_FC_AUTO     .ASCII_W "Machine: no manual TOS for it, auto-load TOS\n"
-LOG_FC_NOFTOS   .ASCII_W "Machine: /atarist/tosfalc.img not found, using tos.img\n"
-LOG_FC_NOTTOS   .ASCII_W "Machine: /atarist/tostt.img not found, using tosfalc.img\n"
+LOG_FC_NOTOS    .ASCII_W "Machine: no fitting TOS file, the machine stays in reset\n"
+LOG_FC_NOTTOS   .ASCII_W "Machine: no fitting /atarist/tostt.img, trying tosfalc.img\n"
+LOG_FC_TOSOK    .ASCII_W "Machine: a TOS was chosen, the machine starts\n"
 FC_FTOS_NAME    .ASCII_W "/atarist/tosfalc.img"
 FC_TTOS_NAME    .ASCII_W "/atarist/tostt.img"
 STR_FC_FTOS     .ASCII_P "This is a 512 KB Falcon/TT TOS.\n"
@@ -65,6 +70,21 @@ STR_FC_TOS4     .ASCII_P "This is a Falcon TOS (4.x).\n"
                 .ASCII_W "Choose Machine: Falcon030 first.\n"
 STR_FC_TOS3     .ASCII_P "This is a TT TOS (3.x).\n"
                 .ASCII_W "Choose Machine: TT030 first.\n"
+STR_FC_NOTT     .ASCII_P "TT030: no TOS for the TT\n\n"
+                .ASCII_P "/atarist/tostt.img is missing or is\n"
+                .ASCII_P "not a TT TOS, and tosfalc.img does\n"
+                .ASCII_P "not run on the TT either (TOS 4.x is\n"
+                .ASCII_P "the Falcon's TOS).\n\n"
+                .ASCII_P "Copy TOS 3.06 to /atarist/tostt.img,\n"
+                .ASCII_P "or press Help and choose a TOS with\n"
+                .ASCII_W "TOS: or another machine.\n"
+STR_FC_NOFAL    .ASCII_P "Falcon030: no TOS for the Falcon\n\n"
+                .ASCII_P "/atarist/tosfalc.img is missing or\n"
+                .ASCII_P "does not run on the Falcon (it must\n"
+                .ASCII_P "be 512 KB: EmuTOS or TOS 4.0x).\n\n"
+                .ASCII_P "Copy one to /atarist/tosfalc.img, or\n"
+                .ASCII_P "press Help and choose a TOS with\n"
+                .ASCII_W "TOS: or another machine.\n"
 
 ; ----------------------------------------------------------------------------
 ; The machine in the menu: R8 = 0 for the ST/STe, 1 for the Falcon030, 2 for
@@ -100,6 +120,13 @@ FC_INIT         INCRB
                 RSUB    FC_MACHID, 1
                 MOVE    FC_MACH, R0
                 MOVE    R8, @R0
+                MOVE    CRTROM_MAN_LDF, R0      ; a remembered TOS (it was
+                ADD     FC_CRT_TOS, R0          ; checked when it was chosen)
+                CMP     0, @R0                  ; was loaded after the
+                RBRA    _FCI_1, Z               ; auto-load one
+                MOVE    FC_NOTOS, R0
+                MOVE    0, @R0
+_FCI_1
                 MOVE    FC_HOLD, R0
                 MOVE    0, @R0
                 MOVE    FC_RELOAD, R0
@@ -126,7 +153,10 @@ FC_CHECK        INCRB
                 MOVE    1, @R0                  ; the menu is closed
                 RBRA    _FCC_RET, 1
 _FCC_SAME       MOVE    0, @R1                  ; the machine of the TOS: it
-                AND     M2M$CSR_UN_RESET, @R0   ; may start (again)
+                MOVE    FC_NOTOS, R1            ; may start (again), unless
+                CMP     0, @R1                  ; it has no TOS
+                RBRA    _FCC_RET, !Z
+                AND     M2M$CSR_UN_RESET, @R0
 _FCC_RET        DECRB
                 RET
 
@@ -185,21 +215,10 @@ _FCTC_TOS       MOVE    R0, R1                  ; R1: size, low word
                 MOVE    1, R8                   ; ST: no
                 MOVE    STR_FC_FTOS, R9
                 RBRA    _FCTC_RET, 1
-_FCTC_512       MOVE    R0, R8                  ; R3: version, high byte
-                RSUB    FC_TOS_VER, 1
-                MOVE    R8, R3
-                RSUB    FC_MACHID, 1
-                CMP     2, R8                   ; TT?
-                RBRA    _FCTC_F, !Z
-                CMP     0x0004, R3              ; TT: no TOS 4.x
-                RBRA    _FCTC_OK, !Z
-                MOVE    4, R8
-                MOVE    STR_FC_TOS4, R9
-                RBRA    _FCTC_RET, 1
-_FCTC_F         CMP     0x0003, R3              ; Falcon: no TOS 3.x
-                RBRA    _FCTC_OK, !Z
-                MOVE    5, R8
-                MOVE    STR_FC_TOS3, R9
+_FCTC_512       RSUB    FC_MACHID, 1            ; Falcon/TT: the version
+                MOVE    R8, R9
+                MOVE    R0, R8
+                RSUB    FC_TOS_VFIT, 1
                 RBRA    _FCTC_RET, 1
 _FCTC_ST        CMP     0, R8
                 RBRA    _FCTC_RET, Z            ; ST: OK (R8 = 0)
@@ -212,6 +231,34 @@ _FCTC_STERR     MOVE    2, R8                   ; Falcon: no
                 RBRA    _FCTC_RET, 1
 _FCTC_OK        XOR     R8, R8
 _FCTC_RET       DECRB
+                RET
+
+; ----------------------------------------------------------------------------
+; Does the 512 KB TOS in file R8 run on machine R9 (1 = Falcon, 2 = TT)? Not
+; TOS 4.x on the TT, not TOS 3.x on the Falcon (the version in the header,
+; FC_TOS_VER; EmuTOS $02 runs on both)
+; Output: R8: 0 = yes, 4 = TOS 4.x on the TT, 5 = TOS 3.x on the Falcon;
+;         R9: 0 or the message
+; ----------------------------------------------------------------------------
+
+FC_TOS_VFIT     INCRB
+                MOVE    R9, R2
+                RSUB    FC_TOS_VER, 1
+                MOVE    R8, R3                  ; R3: version
+                XOR     R8, R8
+                XOR     R9, R9
+                CMP     2, R2                   ; TT?
+                RBRA    _FCVF_F, !Z
+                CMP     0x0004, R3              ; TT: no TOS 4.x
+                RBRA    _FCVF_RET, !Z
+                MOVE    4, R8
+                MOVE    STR_FC_TOS4, R9
+                RBRA    _FCVF_RET, 1
+_FCVF_F         CMP     0x0003, R3              ; Falcon: no TOS 3.x
+                RBRA    _FCVF_RET, !Z
+                MOVE    5, R8
+                MOVE    STR_FC_TOS3, R9
+_FCVF_RET       DECRB
                 RET
 
 ; ----------------------------------------------------------------------------
@@ -251,6 +298,9 @@ _FCTV_BACK      MOVE    R0, R8                  ; back to the start
 
 ; ----------------------------------------------------------------------------
 ; File name of an auto-load ROM (called by CRTROM_AUTOLOAD, crts-and-roms.asm)
+; For the TOS of the Falcon and the TT only a file that fits the machine
+; (_FCAN_TRY); without one FC_NOTOS is set (the machine stays in reset) and
+; the default name (tos.img) is loaded, only so that the loader finds a file.
 ; Input:  R8: number of the auto-load ROM
 ;         R9: its file name from globals.vhd (in the M2M$SYS_CRTSANDROMS
 ;             window, which is selected)
@@ -260,31 +310,58 @@ _FCTV_BACK      MOVE    R0, R8                  ; back to the start
 FC_AUT_NAME     SYSCALL(enter, 1)
                 CMP     0, R8                   ; the TOS?
                 RBRA    _FCAN_RET, !Z
+                MOVE    FC_NOTOS, R0            ; R5: FC_NOTOS
+                MOVE    R0, R5
+                MOVE    0, @R5
                 MOVE    R9, R2                  ; R2: default name
                 RSUB    FC_MACHID, 1
                 CMP     0, R8                   ; ST: tos.img
                 RBRA    _FCAN_RET, Z
-                CMP     2, R8                   ; TT: tostt.img there?
+                MOVE    R8, R4                  ; R4: machine (1, 2)
+                CMP     2, R8                   ; TT: tostt.img?
                 RBRA    _FCAN_F, !Z
                 MOVE    FC_TTOS_NAME, R10
-                RSUB    _FCAN_OPEN, 1
+                RSUB    _FCAN_TRY, 1
                 MOVE    FC_TTOS_NAME, R9
                 CMP     0, R10
-                RBRA    _FCAN_RET, Z            ; found
+                RBRA    _FCAN_RET, Z            ; it fits
                 MOVE    LOG_FC_NOTTOS, R8
                 SYSCALL(puts, 1)
-_FCAN_F         MOVE    FC_FTOS_NAME, R10       ; tosfalc.img there?
-                RSUB    _FCAN_OPEN, 1
+_FCAN_F         MOVE    FC_FTOS_NAME, R10       ; tosfalc.img?
+                RSUB    _FCAN_TRY, 1
                 MOVE    FC_FTOS_NAME, R9
                 CMP     0, R10
-                RBRA    _FCAN_RET, Z            ; found
-                MOVE    LOG_FC_NOFTOS, R8
+                RBRA    _FCAN_RET, Z            ; it fits
+                MOVE    LOG_FC_NOTOS, R8        ; none: stay in reset
                 SYSCALL(puts, 1)
+                MOVE    R4, @R5                 ; FC_NOTOS: the machine
                 MOVE    R2, R9
 _FCAN_RET       MOVE    R9, @--SP               ; lift R9 over the leave hump
                 SYSCALL(leave, 1)
                 MOVE    @SP++, R9
                 RET
+
+; Is the file R10 there (opened as CRTROM_AUT_FILE) and a TOS for machine R4
+; (1 = Falcon, 2 = TT): 512 KB and FC_TOS_VFIT? R10 = 0: yes. The window of
+; the CRTs/ROMs is selected again (R0, R1, R8, R9, R11 changed)
+_FCAN_TRY       RSUB    _FCAN_OPEN, 1
+                CMP     0, R10
+                RBRA    _FCANT_RET, !Z          ; not there
+                MOVE    1, R10                  ; R10: 1 = does not fit
+                MOVE    CRTROM_AUT_FILE, R1
+                ADD     FAT32$FDH_SIZE_LO, R1
+                CMP     0, @R1                  ; 512 KB?
+                RBRA    _FCANT_RET, !Z
+                MOVE    CRTROM_AUT_FILE, R1
+                ADD     FAT32$FDH_SIZE_HI, R1
+                CMP     0x0008, @R1
+                RBRA    _FCANT_RET, !Z
+                MOVE    CRTROM_AUT_FILE, R8     ; the version
+                MOVE    R4, R9
+                RSUB    FC_TOS_VFIT, 1
+                MOVE    R8, R10
+                RSUB    _FCAN_WIN, 1
+_FCANT_RET      RET
 
 ; Open the file R10 (CRTROM_AUT_FILE, the caller opens it again): R10 = 0 if
 ; it is there; selects the window of the CRTs/ROMs again (R0 changed)
@@ -292,10 +369,64 @@ _FCAN_OPEN      MOVE    CONFIG_DEVH, R8
                 MOVE    CRTROM_AUT_FILE, R9
                 XOR     R11, R11
                 SYSCALL(f32_fopen, 1)
-                MOVE    M2M$RAMROM_DEV, R0      ; the FAT32 routines changed
+_FCAN_WIN       MOVE    M2M$RAMROM_DEV, R0      ; the FAT32 routines changed
                 MOVE    M2M$SYS_INFO, @R0       ; the device: select the
                 MOVE    M2M$RAMROM_4KWIN, R0    ; window again
                 MOVE    M2M$SYS_CRTSANDROMS, @R0
+                RET
+
+; ----------------------------------------------------------------------------
+; May the core leave reset (START_CONNECT in shell.asm, at power on)? Not if
+; the machine has no TOS (FC_NOTOS); then the message is shown (FC_SWITCH).
+; Output: C = 1: yes; all registers kept
+; ----------------------------------------------------------------------------
+
+FC_MAY_RUN      INCRB
+                MOVE    FC_NOTOS, R0
+                CMP     0, @R0
+                RBRA    _FCMR_NO, !Z
+                OR      0x0004, SR              ; C = 1
+                RBRA    _FCMR_RET, 1
+_FCMR_NO        AND     0xFFFB, SR              ; C = 0
+_FCMR_RET       DECRB
+                RET
+
+; ----------------------------------------------------------------------------
+; The machine has no TOS (FC_NOTOS, main loop): start it as soon as a TOS was
+; chosen with "TOS:" (it was checked, FC_TOS_CHECK); else show the message
+; whenever no other window is on the screen (the menu closed)
+; ----------------------------------------------------------------------------
+
+FC_NOTOS_POLL   SYSCALL(enter, 1)
+                MOVE    FC_NOTOS, R0
+                MOVE    @R0, R1                 ; R1: machine without TOS
+                CMP     0, R1
+                RBRA    _FCNP_RET, Z
+                MOVE    CRTROM_MAN_LDF, R2      ; a TOS chosen?
+                ADD     FC_CRT_TOS, R2
+                CMP     0, @R2
+                RBRA    _FCNP_MSG, Z
+                MOVE    0, @R0                  ; yes: start
+                MOVE    LOG_FC_TOSOK, R8
+                SYSCALL(puts, 1)
+                MOVE    M2M$CSR, R0
+                AND     M2M$CSR_UN_RESET, @R0
+                RBRA    _FCNP_RET, 1
+_FCNP_MSG       MOVE    M2M$CSR, R0             ; anything on the screen?
+                MOVE    @R0, R2
+                AND     M2M$CSR_OSM, R2
+                RBRA    _FCNP_RET, !Z
+                RSUB    FRAME_FULLSCR, 1
+                RSUB    SCR$OSM_M_ON, 1
+                MOVE    1, R8
+                MOVE    1, R9
+                RSUB    SCR$GOTOXY, 1
+                MOVE    STR_FC_NOFAL, R8
+                CMP     2, R1
+                RBRA    _FCNP_PR, !Z
+                MOVE    STR_FC_NOTT, R8
+_FCNP_PR        RSUB    SCR$PRINTSTR, 1
+_FCNP_RET       SYSCALL(leave, 1)
                 RET
 
 ; ----------------------------------------------------------------------------
@@ -305,9 +436,12 @@ _FCAN_OPEN      MOVE    CONFIG_DEVH, R8
 ; ----------------------------------------------------------------------------
 
 FC_SWITCH       SYSCALL(enter, 1)
+                RSUB    FC_NOTOS_POLL, 1
                 MOVE    FC_HOLD, R0
                 CMP     0, @R0
                 RBRA    _FCS_RET, Z
+                MOVE    FC_NOTOS, R1            ; decided again below
+                MOVE    0, @R1                  ; (FC_AUT_NAME)
                 MOVE    0, @R0
                 RSUB    FC_MACHID, 1
                 MOVE    FC_MACH, R0
@@ -384,7 +518,10 @@ _FCS_DONE       MOVE    MNT_SHOWN, R0           ; hide the window, if shown
                 MOVE    0, @R0
                 RSUB    SCR$OSM_OFF, 1
 _FCS_SAVE       RSUB    MNT_SAVE, 1             ; the swapped entries
-_FCS_START      MOVE    M2M$CSR, R0
+_FCS_START      MOVE    FC_NOTOS, R0            ; no TOS for it: stays in
+                CMP     0, @R0                  ; reset, the message comes
+                RBRA    _FCS_RET, !Z            ; (FC_NOTOS_POLL)
+                MOVE    M2M$CSR, R0
                 AND     M2M$CSR_UN_RESET, @R0
 
 _FCS_RET        SYSCALL(leave, 1)

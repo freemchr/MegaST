@@ -144,12 +144,18 @@ The framework does not remember mounted images (issue #13). Changes:
   (`CORE/m2m-rom/nvram.asm`, file `/atarist/fcnvram`, 64 bytes). Generic, a candidate for upstream.
 * `M2M/rom/crts-and-roms.asm` (`CRTROM_AUTOLOAD`): before opening an auto-load ROM, it calls
   `FC_AUT_NAME` (`CORE/m2m-rom/fcswitch.asm`), which may return another file name: the TOS of the Falcon
-  (`/atarist/tosfalc.img`, if it exists) while the Falcon030 is selected, the TOS of the TT
-  (`/atarist/tostt.img`, else `tosfalc.img`) while the TT030 is selected, else the name from `globals.vhd`.
+  (`/atarist/tosfalc.img`) while the Falcon030 is selected, the TOS of the TT (`/atarist/tostt.img`, else
+  `tosfalc.img`) while the TT030 is selected, else the name from `globals.vhd`. A Falcon or TT file is only
+  taken if it fits the machine (512 KB, no TOS 4.x on the TT, no TOS 3.x on the Falcon); if none fits,
+  the name from `globals.vhd` is loaded only to satisfy the loader and `FC_NOTOS` keeps the machine in
+  reset with a message until a TOS is chosen with "TOS:" or another machine (1.7-test2).
   `CORE/m2m-rom/make_rom.sh` gives the remembered images three entries more (`MNT_ENTRIES`, file `fcmount`
   2304 bytes, 1792 up to 1.6), one per machine (ST, Falcon, TT) for its manual TOS while it does not run;
   `FC_SWITCH` parks the TOS entry of the old machine there and takes the one of the new machine.
-  Test: `CORE/sim/fcswitch/run.sh` (QNICE emulator, also `FC_TOS_VER` on an SD card image).
+  Test: `CORE/sim/fcswitch/run.sh` (QNICE emulator, also `FC_TOS_VER` and `FC_AUT_NAME` on SD card images).
+* `M2M/rom/shell.asm` (`START_CONNECT`): the core leaves reset at power on only if `FC_MAY_RUN`
+  (`CORE/m2m-rom/fcswitch.asm`) sets Carry; MegaST clears it while the selected Falcon or TT has no
+  TOS file that fits it (`FC_NOTOS`, above). A port without such a case returns Carry = 1.
 * `M2M/rom/shell.asm`: in CRT/ROM mode `HANDLE_MOUNTING` first calls `MNT_CRT_EJECT`
   (`CORE/m2m-rom/m2m-rom.asm`): Space on the line of a loaded cartridge removes it (status "loading",
   then "idle" in the device, so the ST restarts without it) and forgets it, instead of opening the browser.
