@@ -88,7 +88,7 @@ Simulate first. Every hardware round trip costs the maintainer time.
 * `CORE/sim/fastseek/run.sh`: firmware fast seek in the QNICE emulator.
 * `CORE/sim/ubcopy/run.sh`: sector-wise hard disk transfer of the firmware (`M2M/rom/vd_ubcopy.asm`) in the QNICE emulator.
 * `CORE/sim/mntmem/run.sh`: remembering the mounted images (`/atarist/fcmount`) in the QNICE emulator.
-* `CORE/sim/rosmfix/run.sh [fccfg]`: the check of a loaded settings file (`/atarist/fccfg`) against the menu, QNICE emulator.
+* `CORE/sim/rosmfix/run.sh [fccfg]`: the check of a loaded settings file (`/atarist/fccfg`) against the menu, QNICE emulator; first `menuheap.py`: the menu fits into `MENU_HEAP_SIZE` (`m2m-rom.asm`), run it after every menu change.
 * `CORE/sim/falcon_m65/build.sh` (`FPU=1 MDIR=obj_fpu`): Verilator bench of the Falcon as the core uses it
   (`falcon_m65.sv`). `run_prg.sh OUT PROG [DIR] -- [options]` runs a program from `C:\AUTO` (tests in
   `tests/*.s`: joypad, ikbdjoy, ttram, membench, dsp, fscc_irq, fsave_irq, ilace + `ilace_check.py`; with `--tt` in TT high the bench writes the TT HDMI frame buffer to `ttfb.hex`, `ttfb_check.py ttfb.hex <frame.ppm>` compares it; or an NF4 demo with its directory, `FASTLOAD=1`);

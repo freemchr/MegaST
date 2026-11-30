@@ -486,8 +486,12 @@ FC_NOTOS        .BLOCK  1                       ; 1 Falcon, 2 TT: no TOS file fi
 ; instead, but when doing the sanity check calculations, you use 29696
 ; Atari ST: the menu with four virtual drives, a cartridge and several submenus
 ; needs more than the default of 1024 words (0.4.8 needed about 2091 words:
-; 2048 led to "Heap corruption: Hint: OPTM_HEAP_SIZE" when opening the menu)
-MENU_HEAP_SIZE  .EQU 2560
+; 2048 led to "Heap corruption: Hint: OPTM_HEAP_SIZE" when opening the menu).
+; 1.7: the TT030 and keypad lines made the menu 2148 words, leaving 412 of 2560
+; for the name strings, which need 30 * (4 drives + 7 submenus + 2 ROMs + 1) =
+; 420 (Help stopped with error code 0008, issue #39). Now 2816 (CORE/sim/rosmfix
+; checks the margin against config.vhd).
+MENU_HEAP_SIZE  .EQU 2816
 
 #ifndef RELEASE
 
@@ -496,7 +500,7 @@ MENU_HEAP_SIZE  .EQU 2560
 ; only defined as "BLOCK 1" to avoid a large amount of null-values in
 ; the ROM file
 ; MegaST: 2304 words less for remembering the mounted images (mntmem.asm)
-HEAP_SIZE       .EQU 2304                       ; 7168 - 2560 - 2304 = 2304
+HEAP_SIZE       .EQU 2048                       ; 7168 - 2816 - 2304 = 2048
 HEAP            .BLOCK 1
 
 ; in RELEASE mode: 28k of heap which leads to a better user experience when
@@ -508,7 +512,7 @@ HEAP            .BLOCK 1
 ; remembering the mounted images (MNT_PATHS etc. in shell_vars.asm, ~2150 words
 ; up to 1.6; the TT030 (three parked TOS) made it ~2660 words: HEAP at 0x9494,
 ; HEAP + HEAP_SIZE = 0xEC94, still ~4.6k words below 0xFEE0 for the stacks)
-HEAP_SIZE       .EQU 22272                      ; 29696 - 2560 - 2560 - 2304
+HEAP_SIZE       .EQU 22016                      ; 29696 - 2816 - 2560 - 2304
 HEAP            .BLOCK 1
 
 ; The monitor variables use 22 words, round to 32 for being safe and subtract

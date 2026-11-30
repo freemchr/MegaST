@@ -1,5 +1,10 @@
-Version 1.7 - in progress (1.7-test3)
+Version 1.7 - in progress (1.7-test4)
 =====================================
+
+* **Help stopped the core** (1.7-test4, issue #39): from 1.7-test1 on, opening the menu with Help
+  stopped the core with "Heap corruption: Hint: OPTM_HEAP_SIZE" (error code 0008). The two new menu
+  lines (TT030, keypad block) left 8 words too few in the menu's memory. It now has 256 words more
+  (taken from the file browser's), and the rosmfix test checks the margin against the menu.
 
 * **A machine never starts the other machine's TOS** (1.7-test2): in 1.7-test1 only a TOS chosen with
   "TOS:" was checked. The files loaded at power on and after a switch were not, so a TT without
