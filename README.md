@@ -25,8 +25,12 @@ disk images; the Falcon030 boots EmuTOS, TOS 4.04 and FreeMiNT and runs several 
 on the MEGA65. Please report problems and successes in the
 [issues](https://github.com/freemchr/MegaST/issues).
 
-**Latest version: [1.6](https://github.com/freemchr/MegaST/releases/tag/v1.6)**
-(November 30, 2026): much faster hard disk images (whole sectors per transfer), a much
+**Latest version: [1.7](https://github.com/freemchr/MegaST/releases/tag/v1.7)**
+(December 1, 2026): the **Atari TT030** as a third machine (test, R6 only, see
+[New in 1.7](#new-in-17-the-atari-tt030) below) with TT high sharp on HDMI, each machine with its
+own TOS (a machine never starts the other machine's TOS), a keypad block for games such as Dungeon
+Master, and the Falcon's NVRAM following "Monitor" and language in the menu again; **copy the new
+`atarist/fccfg` and `atarist/fcmount` from the zip**. 1.6 (November 30, 2026): much faster hard disk images (whole sectors per transfer), a much
 faster Falcon FPU (Hazard3 RISC-V), Falcon interlaced RGB/TV modes woven into one picture on HDMI,
 the Falcon joystick in games, an ST floppy image as B: next to the real drive as A:, no more HDMI
 freeze after a reset, and the "Error code: 2704" fix in the file browser; see `VERSIONS.md`. 1.5
@@ -45,8 +49,8 @@ R6 (from 1.1.4 on there are no separate R4 and R5 files; if you have one of thes
 open an issue). **All versions up to 0.4.10 damage hard disk images when writing** (issue #11): if
 you wrote to an image with one of them, restore it from a backup.
 
-New in 1.7 (test): the Atari TT030
-----------------------------------
+New in 1.7: the Atari TT030
+---------------------------
 
 > **MegaST 1.7 adds the Atari TT030 as a third machine** (test version, R6 only): Help → "Machine"
 > → "TT030". It is the Falcon's 68030 machine set up as a TT: 68030 at 32 MHz with the 68882
@@ -55,8 +59,9 @@ New in 1.7 (test): the Atari TT030
 > TT high (1280x960 mono, "Monitor: Mono"). On HDMI, TT high is shown sharp and 1:1 in 1280x1024 at
 > 60 Hz (black bands above and below), like the ST's Viking card; the other TT modes go through the
 > normal scaler. On VGA, TT high comes out at the core's speed (about 22 Hz, 22 kHz lines), which
-> most VGA monitors do not show: use HDMI for TT high. TT high has been checked in the simulation
-> only so far.
+> most VGA monitors do not show: use HDMI for TT high. The TT030 boots EmuTOS to the desktop in
+> both modes; TT high on HDMI has been checked on the maintainer's R6. Reports with TOS 3.06 and
+> TT programs are welcome in issue #30.
 
 * **Its own TOS:** the TT loads `atarist/tostt.img` (TOS 3.06, 512 KB; not in the zip, use a dump
   of your own TT). Without it, the TT starts with `tosfalc.img` only if that runs on a TT (the

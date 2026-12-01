@@ -1,5 +1,5 @@
-Version 1.7 - in progress (1.7-test4)
-=====================================
+Version 1.7 - December 1, 2026
+==============================
 
 * **Help stopped the core** (1.7-test4, issue #39): from 1.7-test1 on, opening the menu with Help
   stopped the core with "Heap corruption: Hint: OPTM_HEAP_SIZE" (error code 0008). The two new menu
@@ -35,6 +35,10 @@ Version 1.7 - in progress (1.7-test4)
 * **Keypad block for games** (issue #39): "Controllers & ports" → "Keyboard" → "Keypad on 789 UIO
   JKL M" turns `7 8 9 / U I O / J K L / M` into the keypad keys `7 8 9 / 4 5 6 / 1 2 3 / 0`
   without the MEGA key, for games such as Dungeon Master that use the keypad as a block.
+* **Falcon: the NVRAM follows the menu again:** a change of "Monitor" or the language in the menu
+  rebuilt the Falcon's NVRAM default image only at the first reset after power on (the signal was
+  disconnected by mistake in `falcon_system.sv`), so the Falcon could start with the old monitor
+  settings. Now every change takes effect at the next reset.
 * Falcon: IDE hard disks transfer one sector per request (upstream's multi-sector requests hung
   MegaST's bridge after the update).
 * **New `fccfg` (121 bytes) and `fcmount` (2304 bytes):** the menu has two more lines and three TOS
